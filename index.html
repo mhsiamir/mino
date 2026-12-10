@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mino — North Cyprus Digital Menu & WhatsApp Ordering</title>
+  <meta name="theme-color" content="#FAF8F4" />
+
+  <!-- Google Fonts: Instrument Serif & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            alabaster: '#FAF8F4',
+            surface: '#FFFFFF',
+            cypress: '#1C3B2E',
+            cypressDark: '#132A20',
+            sage: '#EFF3F0',
+            terracotta: '#B85D3B',
+            hairline: '#E6E2D8',
+            ink: '#1A1E1C',
+            muted: '#6B706B',
+            wa: '#1D7A4F',
+          },
+          boxShadow: {
+            frame: '0 14px 44px -12px rgba(28, 59, 46, 0.10)',
+            sheet: '0 -12px 40px -8px rgba(26, 30, 28, 0.16)',
+            float: '0 14px 30px -6px rgba(28, 59, 46, 0.34)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Supabase JS v2 & QRCodeJS CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    html, body {
+      background-color: #EFECE6;
+      color: #1A1E1C;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
+    }
+    @media (max-width: 480px) {
+      html, body { background-color: #FAF8F4; }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
+
+    .anim-fade { animation: fadeIn 0.2s ease-out forwards; }
+    .anim-sheet { animation: slideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-toast { animation: toastIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .pulse-dot { animation: pulseDot 2.2s infinite ease-in-out; }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center selection:bg-sage selection:text-cypress">
+
+  <!-- Mobile-First App Shell -->
+  <div id="app-shell" class="w-full max-w-md min-h-screen bg-alabaster relative sm:my-4 sm:rounded-[32px] sm:border sm:border-hairline sm:shadow-frame overflow-x-clip flex flex-col">
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="fixed top-5 left-1/2 -translate-x-1/2 z-[130] pointer-events-none hidden">
+      <div class="anim-toast bg-ink text-white text-[13px] font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap max-w-[90vw]">
+        <span id="toast-icon" class="text-emerald-400 shrink-0">✓</span>
+        <span id="toast-msg" class="truncate"></span>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- STICKY GLASSMORPHIC TOP HEADER (SHARED)                             -->
+    <!-- =================================================================== -->
+    <header class="sticky top-0 z-30 bg-alabaster/85 backdrop-blur-md border-b border-hairline px-4 py-3 flex items-center justify-between gap-2">
+      <button type="button" onclick="handleBrandClick()" class="flex items-center gap-2.5 text-left active:opacity-80 cursor-pointer">
+        <div class="w-8 h-8 rounded-xl bg-cypress text-alabaster font-serif text-xl flex items-center justify-center shadow-sm">M</div>
+        <span class="font-serif text-[24px] tracking-tight text-ink leading-none">Mino</span>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <div class="inline-flex items-center bg-surface border border-hairline rounded-full p-0.5 text-[11px] font-semibold">
+          <button type="button" onclick="setLang('tr')" class="lang-btn-tr px-2.5 py-1 rounded-full cursor-pointer">TR</button>
+          <button type="button" onclick="setLang('en')" class="lang-btn-en px-2.5 py-1 rounded-full cursor-pointer">EN</button>
+        </div>
+        <button type="button" onclick="openAdminView()" class="relative px-3.5 py-1.5 rounded-full bg-cypress hover:bg-cypressDark text-white text-[12px] font-semibold flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer">
+          <span id="header-auth-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span data-i18n="ownerPanelShort">Mekan Paneli</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: HOME / VENUE DIRECTORY                                      -->
+    <!-- =================================================================== -->
+    <main id="view-directory" class="flex-1 px-5 pt-7 pb-12 space-y-7">
+      <!-- Editorial Hero -->
+      <section class="space-y-3.5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sage text-cypress text-[11px] font-semibold tracking-wider uppercase">
+          NORTH CYPRUS • KKTC
+        </span>
+        <h1 class="font-serif text-[40px] leading-[1.04] text-ink tracking-tight" data-i18n="heroTitle">
+          Yerel kafeler için şık WhatsApp sipariş deneyimi.
+        </h1>
+        <p class="text-[14px] text-muted leading-relaxed" data-i18n="heroDesc">
+          Çift dilli dijital menü, masa QR kodu, GPS konum paylaşımı ve canlı sipariş takibi—İskele, Mağusa, Girne ve Lefkoşa için.
+        </p>
+        <div class="pt-1">
+          <button type="button" onclick="openAdminView()" class="w-full py-3.5 rounded-2xl bg-cypress hover:bg-cypressDark text-white text-[14px] font-semibold shadow-float active:scale-[0.98] transition-all cursor-pointer" data-i18n="heroCta">
+            Mekan Paneli / Kafe Aç
+          </button>
+        </div>
+      </section>
+
+      <!-- Friendly Error Banner (No raw DB errors) -->
+      <div id="dir-error-banner" class="hidden bg-surface border border-hairline rounded-2xl p-4 space-y-3 shadow-sm">
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-xl bg-terracotta/10 text-terracotta flex items-center justify-center shrink-0 font-bold">!</div>
+          <div class="space-y-0.5 flex-1">
+            <p class="text-[13px] font-semibold text-ink" data-i18n="dirErrorTitle">Mekanlar şu an yüklenemedi.</p>
+            <p class="text-[12px] text-muted" data-i18n="dirErrorDesc">Lütfen bağlantınızı kontrol edip tekrar deneyin.</p>
+          </div>
+        </div>
+        <button type="button" onclick="loadDirectory()" class="w-full py-2.5 rounded-xl bg-cypress text-white text-[12px] font-semibold cursor-pointer" data-i18n="retryBtn">Tekrar Dene</button>
+      </div>
+
+      <!-- Active Venues List -->
+      <section class="space-y-3">
+        <h2 class="text-[11px] uppercase tracking-[0.14em] text-muted font-bold" data-i18n="directoryTitle">Aktif Mekanlar</h2>
+        <div id="directory-list" class="space-y-3"></div>
+      </section>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: CUSTOMER STOREFRONT                                         -->
+    <!-- =================================================================== -->
+    <div id="view-storefront" class="hidden flex-1 flex flex-col pb-28">
+      <!-- Shop Sub-Header & Hero -->
+      <section class="px-5 pt-5 pb-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" id="store-back-btn" onclick="goToDirectory()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-hairline text-[12px] font-semibold text-ink active:scale-95 cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span data-i18n="allVenues">Mekanlar</span>
+          </button>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface border border-hairline">
+            <span id="sf-status-dot" class="w-2 h-2 rounded-full bg-emerald-600 pulse-dot"></span>
+            <span id="sf-status-text" class="text-[11px] font-semibold text-ink">Açık</span>
+          </div>
+        </div>
+
+        <div id="sf-table-badge" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-sage border border-cypress/20 text-cypress text-[12px] font-semibold">
+          <span>🪑</span>
+          <span id="sf-table-badge-text">Masa 1</span>
+        </div>
+
+        <div>
+          <h1 id="sf-hero-name" class="font-serif text-[38px] leading-[1.05] text-ink tracking-tight"></h1>
+          <p id="sf-hero-tagline" class="text-[13px] text-muted mt-1"></p>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative pt-1">
+          <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 mt-0.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="sf-search" type="text" oninput="handleSearchInput(this.value)" placeholder="Menüde ara..." class="w-full bg-surface border border-hairline rounded-2xl pl-10 pr-4 py-2.5 text-[13px] text-ink placeholder:text-muted/70 focus:outline-none focus:border-cypress transition-colors" />
+        </div>
+      </section>
+
+      <!-- Category Filter Pills -->
+      <nav id="sf-categories" class="px-5 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar"></nav>
+
+      <!-- Products List -->
+      <section id="sf-products" class="px-5 pt-1 space-y-3"></section>
+
+      <footer class="px-5 pt-10 pb-6 text-center">
+        <p class="text-[11px] text-muted/80">Powered by <span class="font-serif italic text-[14px] text-ink">Mino</span> • KKTC</p>
+      </footer>
+    </div>
+
+    <!-- Sticky Floating Cart Bar -->
+    <div id="floating-cart-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[416px] z-40 hidden">
+      <button type="button" onclick="openCheckoutSheet()" class="w-full bg-cypress hover:bg-cypressDark text-white rounded-2xl px-4 py-3.5 shadow-float flex items-center justify-between active:scale-[0.98] transition-transform cursor-pointer">
+        <div class="flex items-center gap-3">
+          <span id="cart-bar-count" class="w-7 h-7 rounded-xl bg-white/15 text-white text-[13px] font-bold flex items-center justify-center">0</span>
+          <span class="text-[14px] font-semibold" data-i18n="viewOrder">Sepeti Gör</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span id="cart-bar-total" class="text-[15px] font-bold">0 TL</span>
+          <svg class="w-4 h-4 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </div>
+      </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: CAFE OWNER PANEL                                            -->
+    <!-- =================================================================== -->
+    <div id="view-admin" class="hidden flex-1 flex flex-col px-4 py-5 space-y-5 pb-12">
+      <!-- Admin Sub-bar -->
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="exitAdminView()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-hairline text-[12px] font-semibold text-ink cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          <span data-i18n="backBtn">Geri</span>
+        </button>
+        <button type="button" id="admin-signout-btn" onclick="handleSignOut()" class="hidden px-3.5 py-1.5 rounded-full bg-surface border border-hairline text-[12px] font-semibold text-terracotta cursor-pointer" data-i18n="signOut">Çıkış Yap</button>
+      </div>
+
+      <!-- A. AUTH SCREEN -->
+      <section id="admin-auth-section" class="hidden space-y-5">
+        <div class="text-center space-y-1 pt-2">
+          <h2 class="font-serif text-[34px] text-ink leading-tight" data-i18n="authWelcome">Mekan Paneline Hoş Geldiniz</h2>
+          <p class="text-[13px] text-muted" data-i18n="authSub">Menünüzü yönetin ve canlı siparişleri takip edin.</p>
+        </div>
+
+        <div class="bg-hairline/60 p-1 rounded-2xl grid grid-cols-2 gap-1">
+          <button type="button" onclick="setAuthMode('signin')" id="auth-tab-signin" class="py-2.5 rounded-xl text-[12px] font-semibold cursor-pointer" data-i18n="signIn">Giriş Yap</button>
+          <button type="button" onclick="setAuthMode('signup')" id="auth-tab-signup" class="py-2.5 rounded-xl text-[12px] font-semibold cursor-pointer" data-i18n="signUp">Kayıt Ol</button>
+        </div>
+
+        <form onsubmit="handleAuthSubmit(event)" class="bg-surface border border-hairline rounded-2xl p-5 space-y-4 shadow-sm">
+          <div>
+            <label class="block text-[11px] font-semibold text-muted mb-1">Email</label>
+            <input id="auth-email" type="email" required placeholder="cafe@example.com" class="w-full bg-alabaster border border-hairline rounded-xl px-3.5 py-2.5 text-[13px] focus:outline-none focus:border-cypress" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-muted mb-1" data-i18n="passwordLabel">Şifre</label>
+            <input id="auth-password" type="password" required minlength="6" placeholder="••••••••" class="w-full bg-alabaster border border-hairline rounded-xl px-3.5 py-2.5 text-[13px] focus:outline-none focus:border-cypress" />
+          </div>
+          <div id="auth-feedback" class="hidden text-[12px] rounded-xl p-3 leading-relaxed"></div>
+          <button type="submit" id="auth-submit-btn" class="w-full py-3.5 rounded-2xl bg-cypress text-white text-[14px] font-semibold active:scale-[0.98] transition-transform cursor-pointer">Giriş Yap</button>
+        </form>
+      </section>
+
+      <!-- B. FIRST-TIME SHOP CREATION -->
+      <section id="admin-onboarding-section" class="hidden space-y-4">
+        <div>
+          <h2 class="font-serif text-[32px] text-ink leading-tight" data-i18n="createShopTitle">Kafenizi Oluşturun</h2>
+          <p class="text-[13px] text-muted mt-1" data-i18n="createShopSub">30 saniyede dijital menünüz ve WhatsApp sipariş hattınız hazır.</p>
+        </div>
+        <form onsubmit="handleCreateShop(event)" class="bg-surface border border-hairline rounded-2xl p-4 space-y-3 shadow-sm">
+          <div>
+            <label class="block text-[11px] font-semibold text-muted mb-1">Mekan Adı / Shop Name*</label>
+            <input id="ob-name" required type="text" oninput="autoSlugify(this.value)" placeholder="Örn: Lumina Roastery" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2.5 text-[13px] focus:outline-none focus:border-cypress" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-muted mb-1">URL Slug (a-z, 0-9, -)*</label>
+            <input id="ob-slug" required type="text" pattern="^[a-z0-9-]+$" placeholder="lumina-roastery" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2.5 text-[13px] font-mono focus:outline-none focus:border-cypress" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-1">WhatsApp (905...)*</label>
+              <input id="ob-wa" required type="tel" placeholder="905331234567" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-1">Teslimat (TL)</label>
+              <input id="ob-fee" type="number" min="0" value="40" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-1">Tagline (TR)</label>
+              <input id="ob-tag-tr" type="text" placeholder="İskele • Kahve & Fırın" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-1">Tagline (EN)</label>
+              <input id="ob-tag-en" type="text" placeholder="Iskele • Coffee & Bakery" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-muted mb-1">IBAN (Opsiyonel)</label>
+            <input id="ob-iban" type="text" placeholder="TR..." class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px] font-mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-muted mb-1">Hesap Sahibi / Account Holder</label>
+            <input id="ob-iban-name" type="text" placeholder="Ad Soyad / Şirket" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+          </div>
+          <button type="submit" id="ob-submit-btn" class="w-full py-3.5 rounded-2xl bg-cypress text-white text-[14px] font-semibold cursor-pointer" data-i18n="openMyShopBtn">Mağazamı Aç</button>
+        </form>
+      </section>
+
+      <!-- C. ACTIVE OWNER DASHBOARD -->
+      <section id="admin-dashboard-section" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 id="dash-shop-name" class="font-serif text-[30px] leading-tight text-ink truncate">Cafe</h2>
+            <p id="dash-shop-slug" class="text-[11px] font-mono text-muted truncate">?shop=slug</p>
+          </div>
+          <button type="button" onclick="openMyLiveStorefront()" class="px-3.5 py-2 rounded-full bg-sage text-cypress text-[12px] font-semibold shrink-0 cursor-pointer" data-i18n="viewLiveMenu">Canlı Menü ↗</button>
+        </div>
+
+        <!-- 3 Admin Tabs -->
+        <div class="bg-hairline/60 p-1 rounded-2xl grid grid-cols-3 gap-1">
+          <button type="button" onclick="setAdminTab('orders')" id="dash-tab-orders" class="py-2.5 rounded-xl text-[12px] font-semibold cursor-pointer" data-i18n="tabOrders">Siparişler</button>
+          <button type="button" onclick="setAdminTab('menu')" id="dash-tab-menu" class="py-2.5 rounded-xl text-[12px] font-semibold cursor-pointer" data-i18n="tabMenu">Menü</button>
+          <button type="button" onclick="setAdminTab('settings')" id="dash-tab-settings" class="py-2.5 rounded-xl text-[12px] font-semibold cursor-pointer" data-i18n="tabSettings">Ayarlar & QR</button>
+        </div>
+
+        <!-- TAB 1: LIVE REALTIME ORDERS -->
+        <div id="dash-panel-orders" class="space-y-4">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-surface border border-hairline rounded-2xl p-3.5">
+              <p class="text-[11px] text-muted font-medium" data-i18n="todayOrders">Bugünkü Sipariş</p>
+              <p id="kpi-orders" class="text-[22px] font-bold text-ink mt-1">0</p>
+            </div>
+            <div class="bg-surface border border-hairline rounded-2xl p-3.5">
+              <p class="text-[11px] text-muted font-medium" data-i18n="todayRevenue">Bugünkü Ciro</p>
+              <p id="kpi-revenue" class="text-[22px] font-bold text-cypress mt-1">0 TL</p>
+            </div>
+          </div>
+
+          <!-- Status Filter Pills -->
+          <div id="order-status-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+
+          <div id="dash-orders-list" class="space-y-3"></div>
+        </div>
+
+        <!-- TAB 2: MENU MANAGEMENT -->
+        <div id="dash-panel-menu" class="hidden space-y-4">
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openProductFormModal()" class="py-3 px-3 rounded-2xl bg-cypress text-white text-[12px] font-semibold cursor-pointer" data-i18n="addItemBtn">+ Ürün Ekle</button>
+            <button type="button" onclick="loadSampleCafeMenu()" class="py-3 px-3 rounded-2xl bg-sage text-cypress text-[12px] font-semibold cursor-pointer" data-i18n="loadSampleBtn">⚡ 5 Örnek Ürün</button>
+          </div>
+
+          <!-- Bulk Price Adjuster -->
+          <div class="bg-surface border border-hairline rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <p class="text-[12px] font-semibold text-ink" data-i18n="bulkPriceTitle">Toplu Fiyat Güncelle (TL)</p>
+              <span class="text-[10px] text-muted">5 TL'ye yuvarlanır</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="confirmBulkPrice(0.05)" class="py-2 rounded-xl bg-sage text-cypress text-[12px] font-bold cursor-pointer">+5%</button>
+              <button type="button" onclick="confirmBulkPrice(0.10)" class="py-2 rounded-xl bg-sage text-cypress text-[12px] font-bold cursor-pointer">+10%</button>
+              <button type="button" onclick="confirmBulkPrice(-0.05)" class="py-2 rounded-xl bg-alabaster border border-hairline text-ink text-[12px] font-bold cursor-pointer">-5%</button>
+            </div>
+          </div>
+
+          <div id="dash-menu-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- TAB 3: SETTINGS & QR -->
+        <div id="dash-panel-settings" class="hidden space-y-4">
+          <!-- Shop Open/Closed Toggle -->
+          <div class="bg-surface border border-hairline rounded-2xl p-4 flex items-center justify-between">
+            <div>
+              <p class="text-[14px] font-bold text-ink" data-i18n="storeStatusTitle">Mağaza Açık / Kapalı</p>
+              <p class="text-[11px] text-muted" data-i18n="storeStatusSub">Kapalıyken yeni sipariş alınmaz</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="set-is-open" onchange="toggleShopOpen(this.checked)" class="sr-only peer" />
+              <div class="w-12 h-6 bg-hairline rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cypress"></div>
+            </label>
+          </div>
+
+          <!-- QR Code Generator -->
+          <div class="bg-surface border border-hairline rounded-2xl p-4 space-y-3">
+            <div>
+              <p class="text-[14px] font-semibold text-ink" data-i18n="qrTitle">Masa & Menü QR Oluşturucu</p>
+              <p class="text-[11px] text-muted" data-i18n="qrSub">Site adresinizi ve opsiyonel masa numarasını girin</p>
+            </div>
+            <div class="space-y-2">
+              <input id="qr-base-url" type="url" oninput="renderAdminQR()" placeholder="https://mino.pages.dev" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[12px] font-mono focus:outline-none focus:border-cypress" />
+              <div class="flex gap-2">
+                <input id="qr-table-num" type="text" oninput="renderAdminQR()" placeholder="Masa No (Opsiyonel)" class="flex-1 bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px] focus:outline-none focus:border-cypress" />
+                <button type="button" onclick="downloadQRPng()" class="px-4 py-2 rounded-xl bg-cypress text-white text-[12px] font-semibold shrink-0 cursor-pointer" data-i18n="downloadPng">PNG İndir</button>
+              </div>
+            </div>
+            <div class="bg-alabaster border border-hairline rounded-2xl p-4 flex flex-col items-center">
+              <div id="qr-render-box" class="bg-white p-3 rounded-xl border border-hairline flex items-center justify-center"></div>
+              <p id="qr-url-preview" class="text-[10px] font-mono text-muted mt-2.5 break-all text-center"></p>
+              <button type="button" onclick="copyQRMenuLink()" class="mt-2.5 px-4 py-1.5 rounded-xl bg-sage text-cypress text-[11px] font-semibold cursor-pointer" data-i18n="copyMenuLink">Menü Linkini Kopyala</button>
+            </div>
+          </div>
+
+          <!-- Shop Details Form -->
+          <form onsubmit="handleSaveSettings(event)" class="bg-surface border border-hairline rounded-2xl p-4 space-y-3">
+            <p class="text-[13px] font-semibold text-ink" data-i18n="shopInfoTitle">İşletme Bilgileri</p>
+            <div>
+              <label class="block text-[11px] text-muted mb-1">İşletme Adı</label>
+              <input id="set-name" required type="text" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-muted mb-1">Tagline (TR)</label>
+                <input id="set-tag-tr" type="text" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-muted mb-1">Tagline (EN)</label>
+                <input id="set-tag-en" type="text" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-muted mb-1">WhatsApp</label>
+                <input id="set-wa" required type="tel" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-muted mb-1">Teslimat (TL)</label>
+                <input id="set-fee" type="number" min="0" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-muted mb-1">IBAN</label>
+              <input id="set-iban" type="text" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px] font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-muted mb-1">Hesap Sahibi</label>
+              <input id="set-iban-name" type="text" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-cypress text-white text-[13px] font-semibold cursor-pointer" data-i18n="saveChanges">Değişiklikleri Kaydet</button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- BOTTOM SHEET: PRODUCT DETAIL & OPTIONS                              -->
+    <!-- =================================================================== -->
+    <div id="sheet-product" class="fixed inset-0 z-50 hidden">
+      <div onclick="closeProductSheet()" class="absolute inset-0 bg-ink/45 backdrop-blur-[2px] anim-fade"></div>
+      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-alabaster rounded-t-[28px] shadow-sheet max-h-[88vh] flex flex-col anim-sheet overflow-hidden">
+        <div class="pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1 rounded-full bg-hairline"></div></div>
+        <div id="sheet-product-body" class="overflow-y-auto px-5 pb-6 space-y-5 flex-1"></div>
+        <div class="p-4 bg-surface border-t border-hairline flex items-center gap-3 shrink-0">
+          <div class="flex items-center bg-alabaster border border-hairline rounded-2xl p-1">
+            <button type="button" onclick="stepProductQty(-1)" class="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-medium text-ink cursor-pointer">−</button>
+            <span id="sheet-product-qty" class="w-8 text-center text-[14px] font-bold">1</span>
+            <button type="button" onclick="stepProductQty(1)" class="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-medium text-ink cursor-pointer">+</button>
+          </div>
+          <button type="button" onclick="addActiveProductToCart()" class="flex-1 h-12 rounded-2xl bg-cypress text-white text-[14px] font-semibold flex items-center justify-between px-4 active:scale-[0.98] transition-transform cursor-pointer">
+            <span data-i18n="addToOrder">Sepete Ekle</span>
+            <span id="sheet-product-price" class="font-bold">0 TL</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- BOTTOM SHEET: CHECKOUT (KKTC TAILORED)                              -->
+    <!-- =================================================================== -->
+    <div id="sheet-checkout" class="fixed inset-0 z-50 hidden">
+      <div onclick="closeCheckoutSheet()" class="absolute inset-0 bg-ink/45 backdrop-blur-[2px] anim-fade"></div>
+      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-alabaster rounded-t-[28px] shadow-sheet max-h-[92vh] flex flex-col anim-sheet overflow-hidden">
+        <div class="px-5 pt-4 pb-3 border-b border-hairline flex items-center justify-between shrink-0 bg-alabaster">
+          <h2 class="font-serif text-[26px] leading-none text-ink" data-i18n="yourOrder">Siparişiniz</h2>
+          <button type="button" onclick="closeCheckoutSheet()" class="w-9 h-9 rounded-full bg-surface border border-hairline flex items-center justify-center text-muted cursor-pointer">✕</button>
+        </div>
+
+        <div class="overflow-y-auto px-5 py-4 space-y-5 flex-1">
+          <div id="co-items" class="space-y-2.5"></div>
+
+          <!-- 3 Order Modes -->
+          <div class="space-y-2">
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-muted" data-i18n="orderTypeLabel">Sipariş Tipi</p>
+            <div class="bg-hairline/60 p-1 rounded-2xl grid grid-cols-3 gap-1">
+              <button type="button" onclick="setOrderMode('delivery')" id="co-mode-delivery" class="py-2.5 rounded-xl text-[12px] font-semibold cursor-pointer" data-i18n="modeDelivery">Paket Servis</button>
+              <button type="button" onclick="setOrderMode('pickup')" id="co-mode-pickup" class="py-2.5 rounded-xl text-[12px] font-semibold cursor-pointer" data-i18n="modePickup">Gel-Al</button>
+              <button type="button" onclick="setOrderMode('dine_in')" id="co-mode-dine_in" class="py-2.5 rounded-xl text-[12px] font-semibold cursor-pointer" data-i18n="modeDineIn">Masada</button>
+            </div>
+          </div>
+
+          <!-- Customer Details -->
+          <div class="bg-surface border border-hairline rounded-2xl p-4 space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-1" data-i18n="custNameLabel">Ad Soyad*</label>
+              <input id="co-name" type="text" placeholder="Adınız / Full Name" class="w-full bg-alabaster border border-hairline rounded-xl px-3.5 py-2.5 text-[13px] focus:outline-none focus:border-cypress" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-1" data-i18n="custPhoneLabel">Telefon (Opsiyonel)</label>
+              <input id="co-phone" type="tel" placeholder="0533 ..." class="w-full bg-alabaster border border-hairline rounded-xl px-3.5 py-2.5 text-[13px] focus:outline-none focus:border-cypress" />
+            </div>
+
+            <!-- Delivery Specific -->
+            <div id="co-delivery-fields" class="space-y-3 pt-1">
+              <div>
+                <label class="block text-[11px] font-semibold text-muted mb-1" data-i18n="regionLabel">Bölge (KKTC)</label>
+                <select id="co-region" class="w-full bg-alabaster border border-hairline rounded-xl px-3.5 py-2.5 text-[13px] focus:outline-none focus:border-cypress">
+                  <option value="İskele">İskele</option>
+                  <option value="Mağusa / Famagusta">Mağusa / Famagusta</option>
+                  <option value="Girne / Kyrenia">Girne / Kyrenia</option>
+                  <option value="Lefkoşa / Nicosia">Lefkoşa / Nicosia</option>
+                  <option value="Güzelyurt">Güzelyurt</option>
+                  <option value="Lefke">Lefke</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-muted mb-1" data-i18n="addressLabel">Adres / Site / Blok*</label>
+                <input id="co-address" type="text" placeholder="Caesar Resort, Blok B, Kat 3..." class="w-full bg-alabaster border border-hairline rounded-xl px-3.5 py-2.5 text-[13px] focus:outline-none focus:border-cypress" />
+              </div>
+              <div>
+                <button type="button" onclick="shareGPSLocation()" class="w-full py-2.5 px-3 rounded-xl bg-sage border border-cypress/20 text-cypress text-[12px] font-semibold flex items-center justify-center gap-2 cursor-pointer">
+                  <span>📍</span>
+                  <span id="co-gps-text" data-i18n="pinGps">GPS Konumumu Paylaş</span>
+                </button>
+                <p id="co-gps-preview" class="hidden text-[11px] text-cypress font-mono mt-1.5 truncate"></p>
+              </div>
+            </div>
+
+            <!-- Dine-In Specific -->
+            <div id="co-dinein-fields" class="hidden pt-1">
+              <label class="block text-[11px] font-semibold text-muted mb-1" data-i18n="tableNumLabel">Masa Numarası*</label>
+              <input id="co-table" type="text" placeholder="Örn: 5" class="w-full bg-alabaster border border-hairline rounded-xl px-3.5 py-2.5 text-[13px] font-semibold focus:outline-none focus:border-cypress" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-1" data-i18n="notesLabel">Not (Opsiyonel)</label>
+              <input id="co-notes" type="text" placeholder="Ekstra peçete, kapıda ara..." class="w-full bg-alabaster border border-hairline rounded-xl px-3.5 py-2.5 text-[13px] focus:outline-none focus:border-cypress" />
+            </div>
+          </div>
+
+          <!-- Payment Methods -->
+          <div class="bg-surface border border-hairline rounded-2xl p-4 space-y-3">
+            <p class="text-[12px] font-semibold text-ink" data-i18n="paymentLabel">Ödeme Yöntemi</p>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="setPaymentMethod('cash')" id="co-pay-cash" class="py-2.5 px-2 rounded-xl border text-[12px] font-semibold cursor-pointer" data-i18n="payCash">Nakit</button>
+              <button type="button" onclick="setPaymentMethod('pos')" id="co-pay-pos" class="py-2.5 px-2 rounded-xl border text-[12px] font-semibold cursor-pointer" data-i18n="payPos">Kapıda Kart</button>
+              <button type="button" onclick="setPaymentMethod('iban')" id="co-pay-iban" class="py-2.5 px-2 rounded-xl border text-[12px] font-semibold cursor-pointer" data-i18n="payIban">IBAN / Havale</button>
+            </div>
+            <div id="co-iban-box" class="hidden p-3 rounded-xl bg-alabaster border border-hairline flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p id="co-iban-name" class="text-[11px] font-semibold text-ink truncate"></p>
+                <p id="co-iban-num" class="text-[11px] font-mono text-muted truncate mt-0.5"></p>
+              </div>
+              <button type="button" onclick="copyShopIBAN()" class="px-3 py-1.5 rounded-lg bg-cypress text-white text-[11px] font-semibold shrink-0 cursor-pointer" data-i18n="copyBtn">Kopyala</button>
+            </div>
+          </div>
+
+          <!-- Totals -->
+          <div class="bg-surface border border-hairline rounded-2xl p-4 space-y-2 text-[13px]">
+            <div class="flex justify-between text-muted">
+              <span data-i18n="subtotalLabel">Ara Toplam</span>
+              <span id="co-subtotal">0 TL</span>
+            </div>
+            <div id="co-delivery-row" class="flex justify-between text-muted">
+              <span data-i18n="deliveryFeeLabel">Teslimat Ücreti</span>
+              <span id="co-delivery">0 TL</span>
+            </div>
+            <div class="pt-2 border-t border-hairline flex justify-between text-[16px] font-bold text-ink">
+              <span data-i18n="totalLabel">Toplam</span>
+              <span id="co-total">0 TL</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 bg-surface border-t border-hairline shrink-0">
+          <button type="button" id="co-submit-btn" onclick="placeOrder()" class="w-full py-3.5 rounded-2xl bg-cypress hover:bg-cypressDark text-white text-[14px] font-semibold shadow-md active:scale-[0.98] transition-all cursor-pointer" data-i18n="placeOrderBtn">
+            Siparişi Onayla
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- BOTTOM SHEET: ORDER CONFIRMED + WHATSAPP LINK                       -->
+    <!-- =================================================================== -->
+    <div id="sheet-confirmed" class="fixed inset-0 z-50 hidden">
+      <div onclick="closeConfirmedSheet()" class="absolute inset-0 bg-ink/45 backdrop-blur-[2px] anim-fade"></div>
+      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-alabaster rounded-t-[28px] shadow-sheet p-5 space-y-4 anim-sheet">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-sage text-cypress flex items-center justify-center font-bold text-lg">✓</div>
+            <div>
+              <h3 class="font-serif text-[24px] leading-none text-ink" data-i18n="orderConfirmed">Sipariş Alındı</h3>
+              <p id="conf-code" class="text-[12px] font-mono text-muted mt-0.5">#MN-0000</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeConfirmedSheet()" class="w-8 h-8 rounded-full bg-surface border border-hairline text-muted cursor-pointer">✕</button>
+        </div>
+
+        <pre id="conf-preview" class="bg-surface border border-hairline rounded-2xl p-3.5 text-[12px] font-sans text-ink whitespace-pre-wrap max-h-[210px] overflow-y-auto leading-relaxed"></pre>
+
+        <div class="space-y-2.5">
+          <a id="conf-wa-link" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 rounded-2xl bg-wa hover:bg-[#176440] text-white text-[14px] font-semibold flex items-center justify-center gap-2 shadow-sm">
+            <span data-i18n="sendWaNow">WhatsApp ile Gönder</span>
+            <span>↗</span>
+          </a>
+          <button type="button" onclick="copyLastOrderText()" class="w-full py-3 rounded-2xl bg-surface border border-hairline text-ink text-[13px] font-semibold cursor-pointer" data-i18n="copyText">Sipariş Metnini Kopyala</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: ADD / EDIT PRODUCT + PHONE PHOTO UPLOAD                      -->
+    <!-- =================================================================== -->
+    <div id="modal-product-form" class="fixed inset-0 z-[70] hidden flex items-end sm:items-center justify-center bg-ink/50 backdrop-blur-[2px]">
+      <div class="w-full max-w-md bg-alabaster rounded-t-[28px] sm:rounded-[28px] max-h-[90vh] flex flex-col overflow-hidden anim-sheet">
+        <div class="px-5 py-4 border-b border-hairline flex items-center justify-between shrink-0">
+          <h3 id="pf-title" class="font-serif text-[24px] text-ink">Yeni Ürün</h3>
+          <button type="button" onclick="closeProductFormModal()" class="w-8 h-8 rounded-full bg-surface border border-hairline text-muted cursor-pointer">✕</button>
+        </div>
+        <form onsubmit="handleSaveProduct(event)" class="overflow-y-auto px-5 py-4 space-y-3.5 flex-1">
+          <input type="hidden" id="pf-id" />
+
+          <!-- Photo Upload + Client-side Canvas Compression (800px, 0.78) -->
+          <div class="bg-surface border border-hairline rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center gap-3">
+              <img id="pf-img-preview" src="" alt="Preview" class="w-16 h-16 rounded-xl object-cover bg-sage shrink-0" />
+              <div class="flex-1 min-w-0">
+                <label class="inline-block px-3 py-2 rounded-xl bg-sage text-cypress text-[12px] font-semibold cursor-pointer">
+                  📷 Fotoğraf Yükle
+                  <input id="pf-file-input" type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden" />
+                </label>
+                <p id="pf-upload-status" class="text-[11px] text-muted mt-1">Otomatik sıkıştırılır (800px)</p>
+              </div>
+            </div>
+            <input id="pf-image-url" type="url" placeholder="veya Görsel URL (https://...)" oninput="document.getElementById('pf-img-preview').src = this.value || FALLBACK_IMG" class="w-full bg-alabaster border border-hairline rounded-xl px-3 py-2 text-[12px]" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-muted mb-1">Kategori (TR)*</label>
+              <input id="pf-cat-tr" required type="text" placeholder="Kahve" class="w-full bg-surface border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-muted mb-1">Category (EN)*</label>
+              <input id="pf-cat-en" required type="text" placeholder="Coffee" class="w-full bg-surface border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-muted mb-1">Ürün Adı (TR)*</label>
+              <input id="pf-name-tr" required type="text" placeholder="Flat White" class="w-full bg-surface border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-muted mb-1">Name (EN)*</label>
+              <input id="pf-name-en" required type="text" placeholder="Flat White" class="w-full bg-surface border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-muted mb-1">Açıklama (TR)</label>
+              <input id="pf-desc-tr" type="text" class="w-full bg-surface border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-muted mb-1">Description (EN)</label>
+              <input id="pf-desc-en" type="text" class="w-full bg-surface border border-hairline rounded-xl px-3 py-2 text-[13px]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 items-center">
+            <div>
+              <label class="block text-[11px] text-muted mb-1">Fiyat (TL)*</label>
+              <input id="pf-price" required type="number" min="0" step="1" class="w-full bg-surface border border-hairline rounded-xl px-3 py-2 text-[13px] font-bold" />
+            </div>
+            <label class="flex items-center gap-2 pt-4 cursor-pointer">
+              <input id="pf-instock" type="checkbox" checked class="w-4 h-4 accent-cypress" />
+              <span class="text-[13px] font-medium text-ink">Stokta Var</span>
+            </label>
+          </div>
+
+          <!-- Dynamic Options Editor -->
+          <div class="bg-surface border border-hairline rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[12px] font-semibold text-ink">Ekstra Seçenekler / Add-ons</span>
+              <button type="button" onclick="addOptionRow()" class="px-2.5 py-1 rounded-lg bg-sage text-cypress text-[11px] font-semibold cursor-pointer">+ Ekle</button>
+            </div>
+            <div id="pf-options-container" class="space-y-2"></div>
+          </div>
+
+          <button type="submit" id="pf-save-btn" class="w-full py-3.5 rounded-2xl bg-cypress text-white text-[14px] font-semibold cursor-pointer">Ürünü Kaydet</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: CUSTOM CONFIRMATION (No native confirm())                    -->
+    <!-- =================================================================== -->
+    <div id="modal-confirm" class="fixed inset-0 z-[90] hidden flex items-center justify-center p-4 bg-ink/55 backdrop-blur-[2px]">
+      <div class="w-full max-w-[340px] bg-alabaster rounded-3xl p-5 space-y-4 border border-hairline shadow-2xl anim-fade">
+        <h3 id="confirm-title" class="font-serif text-[22px] text-ink">Onaylıyor musunuz?</h3>
+        <p id="confirm-body" class="text-[13px] text-muted leading-relaxed"></p>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-surface border border-hairline text-[13px] font-semibold text-ink cursor-pointer">Vazgeç</button>
+          <button type="button" id="confirm-ok-btn" class="flex-1 py-2.5 rounded-xl bg-cypress text-white text-[13px] font-semibold cursor-pointer">Onayla</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- APPLICATION LOGIC                                                   -->
+  <!-- =================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. SUPABASE CONFIGURATION (Hardcoded, no UI exposure or overrides)
+    // =========================================================================
+    const SUPABASE_URL = 'https://kizninqrmqvkerwjyblv.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_jJwVvRX1c55wVB4WTGxLrA_E6zCDXus';
+
+    // Safe Storage wrapper for Android WebViews / sandboxed iframes
+    const memoryStore = new Map();
+    const safeStorage = {
+      getItem(key) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val !== null ? val : (memoryStore.has(key) ? memoryStore.get(key) : null);
+        } catch (e) {
+          return memoryStore.has(key) ? memoryStore.get(key) : null;
+        }
+      },
+      setItem(key, value) {
+        memoryStore.set(key, String(value));
+        try { window.localStorage.setItem(key, String(value)); } catch (e) {}
+      },
+      removeItem(key) {
+        memoryStore.delete(key);
+        try { window.localStorage.removeItem(key); } catch (e) {}
+      },
+    };
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: {
+        storage: safeStorage,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
+      },
+    });
+
+    const FALLBACK_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="240" height="240" fill="#EFF3F0"/><circle cx="120" cy="112" r="28" fill="none" stroke="#1C3B2E" stroke-width="3" opacity="0.3"/><path d="M98 152h44" stroke="#1C3B2E" stroke-width="3" stroke-linecap="round" opacity="0.3"/></svg>`
+    );
+
+    // =========================================================================
+    // 2. BILINGUAL DICTIONARY (TR / EN)
+    // =========================================================================
+    const I18N = {
+      tr: {
+        ownerPanelShort: 'Mekan Paneli',
+        heroTitle: 'Yerel kafeler için şık WhatsApp sipariş deneyimi.',
+        heroDesc: 'Çift dilli dijital menü, masa QR kodu, GPS konum paylaşımı ve canlı sipariş takibi—İskele, Mağusa, Girne ve Lefkoşa için.',
+        heroCta: 'Mekan Paneli / Kafe Aç',
+        directoryTitle: 'Aktif Mekanlar',
+        dirErrorTitle: 'Mekanlar şu an yüklenemedi.',
+        dirErrorDesc: 'Lütfen tekrar deneyin.',
+        retryBtn: 'Tekrar Dene',
+        allVenues: 'Mekanlar',
+        backBtn: 'Geri',
+        open: 'Açık',
+        closed: 'Kapalı',
+        soldOut: 'Tükendi',
+        all: 'Tümü',
+        searchPlaceholder: 'Menüde ara...',
+        viewOrder: 'Sepeti Gör',
+        addToOrder: 'Sepete Ekle',
+        yourOrder: 'Siparişiniz',
+        orderTypeLabel: 'Sipariş Tipi',
+        modeDelivery: 'Paket Servis',
+        modePickup: 'Gel-Al',
+        modeDineIn: 'Masada',
+        custNameLabel: 'Ad Soyad*',
+        custPhoneLabel: 'Telefon (Opsiyonel)',
+        regionLabel: 'Bölge (KKTC)',
+        addressLabel: 'Adres / Site / Blok*',
+        pinGps: 'GPS Konumumu Paylaş',
+        gpsPinned: 'Konum Eklendi ✓',
+        tableNumLabel: 'Masa Numarası*',
+        notesLabel: 'Not (Opsiyonel)',
+        paymentLabel: 'Ödeme Yöntemi',
+        payCash: 'Nakit',
+        payPos: 'Kapıda Kart',
+        payIban: 'IBAN / Havale',
+        copyBtn: 'Kopyala',
+        subtotalLabel: 'Ara Toplam',
+        deliveryFeeLabel: 'Teslimat Ücreti',
+        totalLabel: 'Toplam',
+        placeOrderBtn: 'Siparişi Onayla',
+        orderConfirmed: 'Sipariş Alındı',
+        sendWaNow: 'WhatsApp ile Gönder',
+        copyText: 'Sipariş Metnini Kopyala',
+        signOut: 'Çıkış Yap',
+        authWelcome: 'Mekan Paneline Hoş Geldiniz',
+        authSub: 'Menünüzü yönetin ve canlı siparişleri takip edin.',
+        signIn: 'Giriş Yap',
+        signUp: 'Kayıt Ol',
+        passwordLabel: 'Şifre',
+        createShopTitle: 'Kafenizi Oluşturun',
+        createShopSub: '30 saniyede dijital menünüz ve WhatsApp sipariş hattınız hazır.',
+        openMyShopBtn: 'Mağazamı Aç',
+        viewLiveMenu: 'Canlı Menü ↗',
+        tabOrders: 'Siparişler',
+        tabMenu: 'Menü',
+        tabSettings: 'Ayarlar & QR',
+        todayOrders: 'Bugünkü Sipariş',
+        todayRevenue: 'Bugünkü Ciro',
+        addItemBtn: '+ Ürün Ekle',
+        loadSampleBtn: '⚡ 5 Örnek Ürün',
+        bulkPriceTitle: 'Toplu Fiyat Güncelle (TL)',
+        storeStatusTitle: 'Mağaza Açık / Kapalı',
+        storeStatusSub: 'Kapalıyken yeni sipariş alınmaz',
+        qrTitle: 'Masa & Menü QR Oluşturucu',
+        qrSub: 'Site adresinizi ve opsiyonel masa numarasını girin',
+        downloadPng: 'PNG İndir',
+        copyMenuLink: 'Menü Linkini Kopyala',
+        shopInfoTitle: 'İşletme Bilgileri',
+        saveChanges: 'Değişiklikleri Kaydet',
+        genericError: 'Bir sorun oluştu. Lütfen tekrar deneyin.',
+      },
+      en: {
+        ownerPanelShort: 'Owner Panel',
+        heroTitle: 'WhatsApp ordering, refined for local cafés.',
+        heroDesc: 'Bilingual digital menus, table QR codes, GPS delivery pins, and live order management—built for İskele, Famagusta, Kyrenia & Nicosia.',
+        heroCta: 'Owner Panel / Open Your Shop',
+        directoryTitle: 'Active Venues',
+        dirErrorTitle: 'Could not load venues right now.',
+        dirErrorDesc: 'Please try again.',
+        retryBtn: 'Retry',
+        allVenues: 'Venues',
+        backBtn: 'Back',
+        open: 'Open',
+        closed: 'Closed',
+        soldOut: 'Out of Stock',
+        all: 'All',
+        searchPlaceholder: 'Search menu...',
+        viewOrder: 'View Order',
+        addToOrder: 'Add to Cart',
+        yourOrder: 'Your Order',
+        orderTypeLabel: 'Order Type',
+        modeDelivery: 'Delivery',
+        modePickup: 'Pickup',
+        modeDineIn: 'Dine-In',
+        custNameLabel: 'Full Name*',
+        custPhoneLabel: 'Phone (Optional)',
+        regionLabel: 'Region (KKTC)',
+        addressLabel: 'Address / Residence / Block*',
+        pinGps: 'Pin GPS Location',
+        gpsPinned: 'Location Pinned ✓',
+        tableNumLabel: 'Table Number*',
+        notesLabel: 'Notes (Optional)',
+        paymentLabel: 'Payment Method',
+        payCash: 'Cash',
+        payPos: 'Mobile POS',
+        payIban: 'Bank Transfer',
+        copyBtn: 'Copy',
+        subtotalLabel: 'Subtotal',
+        deliveryFeeLabel: 'Delivery Fee',
+        totalLabel: 'Total',
+        placeOrderBtn: 'Place Order',
+        orderConfirmed: 'Order Confirmed',
+        sendWaNow: 'Send on WhatsApp',
+        copyText: 'Copy Order Text',
+        signOut: 'Sign Out',
+        authWelcome: 'Welcome to Owner Panel',
+        authSub: 'Manage your menu and track live incoming orders.',
+        signIn: 'Sign In',
+        signUp: 'Sign Up',
+        passwordLabel: 'Password',
+        createShopTitle: 'Create Your Cafe',
+        createShopSub: 'Launch your bilingual menu & WhatsApp ordering in 30 seconds.',
+        openMyShopBtn: 'Create My Shop',
+        viewLiveMenu: 'Live Menu ↗',
+        tabOrders: 'Orders',
+        tabMenu: 'Menu',
+        tabSettings: 'Settings & QR',
+        todayOrders: "Today's Orders",
+        todayRevenue: "Today's Revenue",
+        addItemBtn: '+ Add Item',
+        loadSampleBtn: '⚡ 5 Sample Items',
+        bulkPriceTitle: 'Bulk Price Adjuster (TL)',
+        storeStatusTitle: 'Shop Open / Closed',
+        storeStatusSub: 'Prevents new orders when closed',
+        qrTitle: 'Table & Menu QR Generator',
+        qrSub: 'Enter your public site URL and optional table number',
+        downloadPng: 'Download PNG',
+        copyMenuLink: 'Copy Menu Link',
+        shopInfoTitle: 'Shop Details',
+        saveChanges: 'Save Changes',
+        genericError: 'Something went wrong. Please try again.',
+      },
+    };
+
+    // =========================================================================
+    // 3. IN-MEMORY APPLICATION STATE
+    // =========================================================================
+    const state = {
+      lang: 'tr',
+      activeView: 'directory', // 'directory' | 'storefront' | 'admin'
+      previousView: 'directory',
+      lockedByUrlShop: false,
+      activeShopSlug: '',
+      activeTableNumber: '',
+      shops: [],
+      currentShop: null,
+      products: [],
+      activeCategory: 'all',
+      searchQuery: '',
+      cart: [],
+      orderMode: 'delivery',
+      paymentMethod: 'cash',
+      gpsLink: '',
+      activeProduct: null,
+      activeProductQty: 1,
+      activeProductOptIndices: [],
+      lastOrderText: '',
+      // Admin State
+      user: null,
+      myShop: null,
+      myProducts: [],
+      myOrders: [],
+      orderStatusFilter: 'all',
+      authMode: 'signin',
+      adminTab: 'orders',
+      realtimeChannel: null,
+    };
+
+    // =========================================================================
+    // 4. UTILITIES
+    // =========================================================================
+    function esc(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    function t(key) { return (I18N[state.lang] && I18N[state.lang][key]) || key; }
+
+    function fmtPrice(val, currency) {
+      const cur = currency || (state.currentShop && state.currentShop.currency) || (state.myShop && state.myShop.currency) || 'TL';
+      return `${Math.round(Number(val) || 0)} ${cur}`;
+    }
+
+    function generateOrderCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = 'MN-';
+      for (let i = 0; i < 4; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+      return out;
+    }
+
+    let toastTimer = null;
+    function showToast(msg, icon = '✓') {
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-box').classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => document.getElementById('toast-box').classList.add('hidden'), 2600);
+    }
+
+    function copyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(state.lang === 'tr' ? 'Kopyalandı' : 'Copied');
+      } catch (e) {
+        console.error('Clipboard error:', e);
+      }
+    }
+
+    let confirmAction = null;
+    function openConfirmModal(title, body, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-body').textContent = body;
+      confirmAction = onOk;
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        const fn = confirmAction;
+        closeConfirmModal();
+        if (fn) fn();
+      };
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+    function closeConfirmModal() { document.getElementById('modal-confirm').classList.add('hidden'); }
+
+    // =========================================================================
+    // 5. BOOT & IN-MEMORY NAVIGATION
+    // =========================================================================
+    async function bootApp() {
+      applyTranslations();
+
+      sb.auth.onAuthStateChange((_event, session) => {
+        state.user = session ? session.user : null;
+        updateHeaderAuthIndicator();
+        if (state.activeView === 'admin') renderAdminView();
+      });
+
+      // Read initial URL query params ONLY on real http/https hosts (safe for blob:)
+      try {
+        if (window.location && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+          const params = new URLSearchParams(window.location.search);
+          const urlShop = params.get('shop');
+          const urlTable = params.get('table');
+          if (urlTable) {
+            state.activeTableNumber = urlTable;
+            state.orderMode = 'dine_in';
+          }
+          if (urlShop) {
+            state.lockedByUrlShop = true;
+            state.activeShopSlug = urlShop;
+          }
+        }
+      } catch (e) {
+        console.error('URL param read error:', e);
+      }
+
+      try {
+        const { data } = await sb.auth.getSession();
+        state.user = data && data.session ? data.session.user : null;
+      } catch (e) {
+        console.error('Session check error:', e);
+        state.user = null;
+      }
+      updateHeaderAuthIndicator();
+
+      if (state.activeShopSlug) {
+        await openStorefrontBySlug(state.activeShopSlug);
+      } else {
+        await goToDirectory();
+      }
+    }
+
+    function updateHeaderAuthIndicator() {
+      document.getElementById('header-auth-dot').classList.toggle('hidden', !state.user);
+    }
+
+    function handleBrandClick() {
+      state.lockedByUrlShop = false;
+      goToDirectory();
+    }
+
+    function switchView(viewName) {
+      state.activeView = viewName;
+      document.getElementById('view-directory').classList.toggle('hidden', viewName !== 'directory');
+      document.getElementById('view-storefront').classList.toggle('hidden', viewName !== 'storefront');
+      document.getElementById('view-admin').classList.toggle('hidden', viewName !== 'admin');
+      renderCartBar();
+      window.scrollTo(0, 0);
+    }
+
+    function setLang(lang) {
+      state.lang = lang;
+      applyTranslations();
+      if (state.activeView === 'directory') renderDirectoryList();
+      if (state.activeView === 'storefront' && state.currentShop) {
+        renderStorefrontHeader();
+        renderStorefrontCategories();
+        renderStorefrontProducts();
+      }
+      if (state.activeView === 'admin') {
+        setAuthMode(state.authMode);
+        if (state.myShop && state.adminTab === 'orders') renderAdminOrders();
+      }
+    }
+
+    function applyTranslations() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.getAttribute('data-i18n'));
+      });
+      const searchEl = document.getElementById('sf-search');
+      if (searchEl) searchEl.placeholder = t('searchPlaceholder');
+
+      document.querySelectorAll('.lang-btn-tr').forEach(b => {
+        b.className = `lang-btn-tr px-2.5 py-1 rounded-full cursor-pointer ${state.lang === 'tr' ? 'bg-cypress text-white' : 'text-muted'}`;
+      });
+      document.querySelectorAll('.lang-btn-en').forEach(b => {
+        b.className = `lang-btn-en px-2.5 py-1 rounded-full cursor-pointer ${state.lang === 'en' ? 'bg-cypress text-white' : 'text-muted'}`;
+      });
+    }
+
+    // =========================================================================
+    // 6. VIEW 1: VENUE DIRECTORY
+    // =========================================================================
+    async function goToDirectory() {
+      state.currentShop = null;
+      state.cart = [];
+      switchView('directory');
+      await loadDirectory();
+    }
+
+    async function loadDirectory() {
+      const errBanner = document.getElementById('dir-error-banner');
+      errBanner.classList.add('hidden');
+      const listEl = document.getElementById('directory-list');
+
+      // Polished loading skeletons
+      listEl.innerHTML = [1, 2, 3].map(() => `
+        <div class="bg-surface border border-hairline rounded-2xl p-4 animate-pulse flex items-center justify-between">
+          <div class="space-y-2 flex-1">
+            <div class="h-5 bg-sage rounded-lg w-1/2"></div>
+            <div class="h-3 bg-sage rounded-lg w-2/3"></div>
+          </div>
+          <div class="w-9 h-9 rounded-full bg-sage"></div>
+        </div>
+      `).join('');
+
+      try {
+        const { data, error } = await sb.from('shops').select('*').order('created_at', { ascending: false });
+        if (error) {
+          console.error('Supabase shops fetch error:', error);
+          errBanner.classList.remove('hidden');
+          state.shops = [];
+          listEl.innerHTML = '';
+          return;
+        }
+        state.shops = data || [];
+        renderDirectoryList();
+      } catch (e) {
+        console.error('Network error loading shops:', e);
+        errBanner.classList.remove('hidden');
+        listEl.innerHTML = '';
+      }
+    }
+
+    function renderDirectoryList() {
+      const listEl = document.getElementById('directory-list');
+      if (state.shops.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-surface border border-hairline rounded-2xl p-6 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-sage text-cypress mx-auto flex items-center justify-center font-serif text-2xl">M</div>
+            <h3 class="font-serif text-[24px] text-ink">${state.lang === 'tr' ? 'Henüz Mekan Eklenmemiş' : 'No Venues Live Yet'}</h3>
+            <p class="text-[13px] text-muted leading-relaxed">${state.lang === 'tr' ? 'Mekan Panelinden ilk kafenizi 30 saniyede oluşturup menünüzü yayınlayın.' : 'Open the Owner Panel to create your first cafe and publish your menu in 30 seconds.'}</p>
+            <button type="button" onclick="openAdminView()" class="px-5 py-2.5 rounded-xl bg-cypress text-white text-[13px] font-semibold cursor-pointer">${state.lang === 'tr' ? 'İlk Kafeyi Oluştur' : 'Create First Cafe'}</button>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = state.shops.map(shop => {
+        const tag = state.lang === 'tr' ? (shop.tagline_tr || shop.tagline_en) : (shop.tagline_en || shop.tagline_tr);
+        return `
+          <button type="button" onclick="openStorefrontBySlug('${esc(shop.slug)}')" class="w-full text-left bg-surface border border-hairline hover:border-cypress/40 rounded-2xl p-4 flex items-center justify-between gap-3 transition-all active:scale-[0.99] cursor-pointer">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-serif text-[23px] leading-tight text-ink truncate">${esc(shop.name)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${shop.is_open ? 'bg-sage text-cypress' : 'bg-hairline text-muted'}">${shop.is_open ? t('open') : t('closed')}</span>
+              </div>
+              <p class="text-[12px] text-muted mt-0.5 truncate">${esc(tag || shop.currency || 'TL')}</p>
+            </div>
+            <span class="w-9 h-9 rounded-full bg-alabaster border border-hairline flex items-center justify-center text-ink shrink-0">→</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. VIEW 2: CUSTOMER STOREFRONT
+    // =========================================================================
+    async function openStorefrontBySlug(slug) {
+      state.activeShopSlug = slug;
+      state.cart = [];
+      state.activeCategory = 'all';
+      state.searchQuery = '';
+      document.getElementById('sf-search').value = '';
+      switchView('storefront');
+
+      document.getElementById('store-back-btn').classList.toggle('hidden', state.lockedByUrlShop);
+      document.getElementById('sf-products').innerHTML = [1, 2, 3].map(() => `
+        <div class="bg-surface border border-hairline rounded-2xl p-3 flex items-center gap-3.5 animate-pulse">
+          <div class="w-[84px] h-[84px] rounded-xl bg-sage shrink-0"></div>
+          <div class="flex-1 space-y-2">
+            <div class="h-4 bg-sage rounded w-2/3"></div>
+            <div class="h-3 bg-sage rounded w-full"></div>
+            <div class="h-4 bg-sage rounded w-1/4"></div>
+          </div>
+        </div>
+      `).join('');
+
+      try {
+        const { data: shop, error } = await sb.from('shops').select('*').eq('slug', slug).maybeSingle();
+        if (error || !shop) {
+          if (error) console.error('Shop fetch error:', error);
+          showToast(state.lang === 'tr' ? 'Mekan bulunamadı' : 'Venue not found', '!');
+          state.lockedByUrlShop = false;
+          await goToDirectory();
+          return;
+        }
+
+        state.currentShop = shop;
+        const { data: prods, error: pErr } = await sb
+          .from('products')
+          .select('*')
+          .eq('shop_id', shop.id)
+          .order('sort_order', { ascending: true })
+          .order('created_at', { ascending: false });
+
+        if (pErr) console.error('Products fetch error:', pErr);
+        state.products = prods || [];
+        renderStorefrontHeader();
+        renderStorefrontCategories();
+        renderStorefrontProducts();
+        renderCartBar();
+      } catch (e) {
+        console.error('Storefront load error:', e);
+        showToast(t('genericError'), '!');
+      }
+    }
+
+    function renderStorefrontHeader() {
+      const s = state.currentShop;
+      if (!s) return;
+      document.getElementById('sf-hero-name').textContent = s.name;
+      document.getElementById('sf-hero-tagline').textContent = state.lang === 'tr'
+        ? (s.tagline_tr || s.tagline_en || '')
+        : (s.tagline_en || s.tagline_tr || '');
+
+      const dot = document.getElementById('sf-status-dot');
+      const txt = document.getElementById('sf-status-text');
+      if (s.is_open) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-600 pulse-dot';
+        txt.textContent = t('open');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-terracotta';
+        txt.textContent = t('closed');
+      }
+
+      const tb = document.getElementById('sf-table-badge');
+      if (state.activeTableNumber) {
+        tb.classList.remove('hidden');
+        document.getElementById('sf-table-badge-text').textContent = `Masa / Table ${state.activeTableNumber}`;
+      } else {
+        tb.classList.add('hidden');
+      }
+    }
+
+    function handleSearchInput(val) {
+      state.searchQuery = val.trim().toLowerCase();
+      renderStorefrontProducts();
+    }
+
+    function renderStorefrontCategories() {
+      const catMap = new Map();
+      state.products.forEach(p => {
+        const key = p.category_en || p.category_tr || 'Menu';
+        if (!catMap.has(key)) {
+          catMap.set(key, state.lang === 'tr' ? (p.category_tr || p.category_en) : (p.category_en || p.category_tr));
+        }
+      });
+
+      const pills = [{ id: 'all', label: t('all') }];
+      catMap.forEach((label, id) => pills.push({ id, label }));
+
+      document.getElementById('sf-categories').innerHTML = pills.map(c => `
+        <button type="button" onclick="setStorefrontCategory('${esc(c.id)}')" class="shrink-0 px-4 py-2 rounded-full text-[12px] font-semibold transition-all cursor-pointer ${
+          state.activeCategory === c.id ? 'bg-cypress text-white shadow-sm' : 'bg-surface border border-hairline text-muted'
+        }">${esc(c.label)}</button>
+      `).join('');
+    }
+
+    function setStorefrontCategory(cat) {
+      state.activeCategory = cat;
+      renderStorefrontCategories();
+      renderStorefrontProducts();
+    }
+
+    function renderStorefrontProducts() {
+      const container = document.getElementById('sf-products');
+      const filtered = state.products.filter(p => {
+        const catKey = p.category_en || p.category_tr || 'Menu';
+        const matchCat = state.activeCategory === 'all' || catKey === state.activeCategory;
+        const name = (state.lang === 'tr' ? p.name_tr : p.name_en) || p.name_tr || p.name_en || '';
+        const desc = (state.lang === 'tr' ? p.description_tr : p.description_en) || '';
+        const matchQ = !state.searchQuery || name.toLowerCase().includes(state.searchQuery) || desc.toLowerCase().includes(state.searchQuery);
+        return matchCat && matchQ;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="py-12 text-center text-[13px] text-muted">${state.lang === 'tr' ? 'Henüz ürün bulunamadı.' : 'No menu items found.'}</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => {
+        const name = (state.lang === 'tr' ? p.name_tr : p.name_en) || p.name_tr || p.name_en;
+        const desc = (state.lang === 'tr' ? p.description_tr : p.description_en) || '';
+        const initial = (name || 'M').trim().charAt(0).toUpperCase();
+        const thumb = p.image_url
+          ? `<img src="${esc(p.image_url)}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';" alt="${esc(name)}" class="w-full h-full object-cover" />`
+          : `<div class="w-full h-full bg-sage text-cypress font-serif text-3xl flex items-center justify-center">${esc(initial)}</div>`;
+
+        return `
+          <button type="button" ${p.in_stock ? `onclick="openProductSheet('${esc(p.id)}')"` : 'disabled'} class="w-full text-left bg-surface border border-hairline rounded-2xl p-3 flex items-center gap-3.5 transition-all ${p.in_stock ? 'cursor-pointer hover:border-cypress/35 active:scale-[0.99]' : 'opacity-55 cursor-not-allowed'}">
+            <div class="w-[84px] h-[84px] rounded-xl overflow-hidden bg-sage shrink-0 relative">
+              ${thumb}
+              ${!p.in_stock ? `<div class="absolute inset-0 bg-ink/45 flex items-center justify-center"><span class="bg-surface text-ink text-[10px] font-bold px-2 py-0.5 rounded-full">${t('soldOut')}</span></div>` : ''}
+            </div>
+            <div class="flex-1 min-w-0">
+              <h3 class="text-[15px] font-semibold text-ink leading-snug truncate">${esc(name)}</h3>
+              <p class="text-[12px] text-muted line-clamp-2 mt-0.5 leading-relaxed">${esc(desc)}</p>
+              <div class="mt-2.5 flex items-center justify-between">
+                <span class="text-[14px] font-bold text-cypress">${fmtPrice(p.price)}</span>
+                ${p.in_stock ? `<span class="w-7 h-7 rounded-full bg-sage text-cypress flex items-center justify-center text-[16px] font-semibold">+</span>` : ''}
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. PRODUCT DETAIL SHEET & CART
+    // =========================================================================
+    function normalizeOption(o) {
+      return {
+        name_tr: o.name_tr || o.label_tr || o.name_en || o.label_en || '',
+        name_en: o.name_en || o.label_en || o.name_tr || o.label_tr || '',
+        price_delta: Number(o.price_delta !== undefined ? o.price_delta : (o.price || 0)) || 0,
+      };
+    }
+
+    function openProductSheet(prodId) {
+      const p = state.products.find(x => x.id === prodId);
+      if (!p || !p.in_stock) return;
+      state.activeProduct = p;
+      state.activeProductQty = 1;
+      state.activeProductOptIndices = [];
+      renderProductSheet();
+      document.getElementById('sheet-product').classList.remove('hidden');
+    }
+    function closeProductSheet() {
+      document.getElementById('sheet-product').classList.add('hidden');
+      state.activeProduct = null;
+    }
+
+    function renderProductSheet() {
+      const p = state.activeProduct;
+      if (!p) return;
+      const name = (state.lang === 'tr' ? p.name_tr : p.name_en) || p.name_tr;
+      const desc = (state.lang === 'tr' ? p.description_tr : p.description_en) || '';
+      const opts = (Array.isArray(p.options) ? p.options : []).map(normalizeOption);
+
+      const optsHtml = opts.length > 0 ? `
+        <div class="space-y-2">
+          <p class="text-[11px] uppercase tracking-wider font-semibold text-muted">${state.lang === 'tr' ? 'Ekstra Seçenekler' : 'Add-ons / Options'}</p>
+          <div class="space-y-2">
+            ${opts.map((o, idx) => {
+              const selected = state.activeProductOptIndices.includes(idx);
+              const lbl = state.lang === 'tr' ? o.name_tr : o.name_en;
+              return `
+                <button type="button" onclick="toggleProductOpt(${idx})" class="w-full py-2.5 px-3.5 rounded-xl border text-[13px] font-medium flex items-center justify-between cursor-pointer ${selected ? 'border-cypress bg-sage text-cypress font-semibold' : 'border-hairline bg-surface text-ink'}">
+                  <span>${esc(lbl)}</span>
+                  <span>+${fmtPrice(o.price_delta)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      document.getElementById('sheet-product-body').innerHTML = `
+        <div class="flex items-start gap-3.5 pt-2">
+          <img src="${esc(p.image_url || FALLBACK_IMG)}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';" alt="${esc(name)}" class="w-20 h-20 rounded-2xl object-cover bg-sage shrink-0" />
+          <div class="flex-1">
+            <h3 class="font-serif text-[26px] leading-tight text-ink">${esc(name)}</h3>
+            <p class="text-[12px] text-muted mt-1 leading-relaxed">${esc(desc)}</p>
+            <p class="text-[15px] font-bold text-cypress mt-2">${fmtPrice(p.price)}</p>
+          </div>
+        </div>
+        ${optsHtml}
+      `;
+      updateProductSheetTotal();
+    }
+
+    function toggleProductOpt(idx) {
+      const i = state.activeProductOptIndices.indexOf(idx);
+      if (i > -1) state.activeProductOptIndices.splice(i, 1);
+      else state.activeProductOptIndices.push(idx);
+      renderProductSheet();
+    }
+
+    function stepProductQty(delta) {
+      state.activeProductQty = Math.max(1, state.activeProductQty + delta);
+      updateProductSheetTotal();
+    }
+
+    function getActiveUnitPrice() {
+      const p = state.activeProduct;
+      if (!p) return 0;
+      let total = Number(p.price) || 0;
+      const opts = (Array.isArray(p.options) ? p.options : []).map(normalizeOption);
+      state.activeProductOptIndices.forEach(idx => {
+        if (opts[idx]) total += opts[idx].price_delta;
+      });
+      return total;
+    }
+
+    function updateProductSheetTotal() {
+      document.getElementById('sheet-product-qty').textContent = state.activeProductQty;
+      document.getElementById('sheet-product-price').textContent = fmtPrice(getActiveUnitPrice() * state.activeProductQty);
+    }
+
+    function addActiveProductToCart() {
+      const p = state.activeProduct;
+      if (!p) return;
+      const opts = (Array.isArray(p.options) ? p.options : []).map(normalizeOption);
+      const chosen = state.activeProductOptIndices.map(idx => opts[idx]).filter(Boolean);
+      state.cart.push({
+        cartId: 'c-' + Date.now() + Math.random().toString(36).slice(2, 6),
+        productId: p.id,
+        name_tr: p.name_tr,
+        name_en: p.name_en,
+        unitPrice: getActiveUnitPrice(),
+        qty: state.activeProductQty,
+        options: chosen,
+      });
+      closeProductSheet();
+      renderCartBar();
+      showToast(state.lang === 'tr' ? 'Sepete eklendi' : 'Added to cart');
+    }
+
+    function getCartTotals() {
+      const count = state.cart.reduce((a, b) => a + b.qty, 0);
+      const subtotal = state.cart.reduce((a, b) => a + b.unitPrice * b.qty, 0);
+      const delivery = (state.orderMode === 'delivery' && subtotal > 0 && state.currentShop) ? Number(state.currentShop.delivery_fee || 0) : 0;
+      return { count, subtotal, delivery, total: subtotal + delivery };
+    }
+
+    function renderCartBar() {
+      const bar = document.getElementById('floating-cart-bar');
+      const { count, subtotal } = getCartTotals();
+      if (count > 0 && state.activeView === 'storefront' && state.currentShop) {
+        document.getElementById('cart-bar-count').textContent = count;
+        document.getElementById('cart-bar-total').textContent = fmtPrice(subtotal);
+        bar.classList.remove('hidden');
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 9. CHECKOUT & WHATSAPP ORDERING (RLS-SAFE INSERT WITHOUT .select())
+    // =========================================================================
+    function openCheckoutSheet() {
+      if (state.cart.length === 0) return;
+      if (state.activeTableNumber) document.getElementById('co-table').value = state.activeTableNumber;
+      renderCheckoutSheet();
+      document.getElementById('sheet-checkout').classList.remove('hidden');
+    }
+    function closeCheckoutSheet() { document.getElementById('sheet-checkout').classList.add('hidden'); }
+    function setOrderMode(m) { state.orderMode = m; renderCheckoutSheet(); }
+    function setPaymentMethod(pm) { state.paymentMethod = pm; renderCheckoutSheet(); }
+
+    function renderCheckoutSheet() {
+      ['delivery', 'pickup', 'dine_in'].forEach(m => {
+        document.getElementById(`co-mode-${m}`).className = state.orderMode === m
+          ? 'py-2.5 rounded-xl text-[12px] font-semibold bg-surface text-ink shadow-sm cursor-pointer'
+          : 'py-2.5 rounded-xl text-[12px] font-medium text-muted cursor-pointer';
+      });
+
+      document.getElementById('co-delivery-fields').classList.toggle('hidden', state.orderMode !== 'delivery');
+      document.getElementById('co-dinein-fields').classList.toggle('hidden', state.orderMode !== 'dine_in');
+
+      ['cash', 'pos', 'iban'].forEach(pm => {
+        document.getElementById(`co-pay-${pm}`).className = state.paymentMethod === pm
+          ? 'py-2.5 px-2 rounded-xl border border-cypress bg-sage text-cypress text-[12px] font-semibold cursor-pointer'
+          : 'py-2.5 px-2 rounded-xl border border-hairline bg-alabaster text-muted text-[12px] font-medium cursor-pointer';
+      });
+
+      const showIban = state.paymentMethod === 'iban' && state.currentShop && state.currentShop.iban;
+      document.getElementById('co-iban-box').classList.toggle('hidden', !showIban);
+      if (showIban) {
+        document.getElementById('co-iban-name').textContent = state.currentShop.iban_name || state.currentShop.name;
+        document.getElementById('co-iban-num').textContent = state.currentShop.iban;
+      }
+
+      document.getElementById('co-items').innerHTML = state.cart.map(c => {
+        const nm = state.lang === 'tr' ? c.name_tr : c.name_en;
+        const optStr = c.options.map(o => state.lang === 'tr' ? o.name_tr : o.name_en).join(', ');
+        return `
+          <div class="bg-surface border border-hairline rounded-2xl p-3 flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <p class="text-[14px] font-semibold text-ink truncate">${esc(nm)}</p>
+              ${optStr ? `<p class="text-[11px] text-muted truncate">${esc(optStr)}</p>` : ''}
+              <p class="text-[13px] font-bold text-cypress mt-0.5">${fmtPrice(c.unitPrice * c.qty)}</p>
+            </div>
+            <div class="flex items-center bg-alabaster border border-hairline rounded-xl p-0.5 shrink-0">
+              <button type="button" onclick="stepCartQty('${esc(c.cartId)}', -1)" class="w-8 h-8 font-semibold cursor-pointer">−</button>
+              <span class="w-6 text-center text-[12px] font-bold">${c.qty}</span>
+              <button type="button" onclick="stepCartQty('${esc(c.cartId)}', 1)" class="w-8 h-8 font-semibold cursor-pointer">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const { subtotal, delivery, total } = getCartTotals();
+      document.getElementById('co-subtotal').textContent = fmtPrice(subtotal);
+      document.getElementById('co-delivery-row').classList.toggle('hidden', state.orderMode !== 'delivery');
+      document.getElementById('co-delivery').textContent = fmtPrice(delivery);
+      document.getElementById('co-total').textContent = fmtPrice(total);
+    }
+
+    function stepCartQty(cartId, delta) {
+      const i = state.cart.findIndex(c => c.cartId === cartId);
+      if (i === -1) return;
+      state.cart[i].qty += delta;
+      if (state.cart[i].qty <= 0) state.cart.splice(i, 1);
+      renderCartBar();
+      if (state.cart.length === 0) closeCheckoutSheet();
+      else renderCheckoutSheet();
+    }
+
+    function copyShopIBAN() {
+      if (state.currentShop && state.currentShop.iban) copyText(state.currentShop.iban);
+    }
+
+    function shareGPSLocation() {
+      if (!navigator.geolocation) {
+        showToast(state.lang === 'tr' ? 'GPS desteklenmiyor' : 'GPS not supported', '!');
+        return;
+      }
+      const txt = document.getElementById('co-gps-text');
+      txt.textContent = '...';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          state.gpsLink = `https://maps.google.com/?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`;
+          txt.textContent = t('gpsPinned');
+          const prev = document.getElementById('co-gps-preview');
+          prev.textContent = state.gpsLink;
+          prev.classList.remove('hidden');
+          showToast(t('gpsPinned'), '📍');
+        },
+        err => {
+          console.error('Geolocation error:', err);
+          txt.textContent = t('pinGps');
+          showToast(state.lang === 'tr' ? 'Konum izni engellendi' : 'Location permission blocked', '!');
+        },
+        { timeout: 8000 }
+      );
+    }
+
+    async function placeOrder() {
+      const shop = state.currentShop;
+      if (!shop || state.cart.length === 0) return;
+      if (!shop.is_open) {
+        showToast(state.lang === 'tr' ? 'Mekan şu an kapalı' : 'Shop is currently closed', '!');
+        return;
+      }
+
+      const customerName = document.getElementById('co-name').value.trim();
+      const customerPhone = document.getElementById('co-phone').value.trim();
+      const region = document.getElementById('co-region').value;
+      const address = document.getElementById('co-address').value.trim();
+      const tableNum = document.getElementById('co-table').value.trim();
+      const notes = document.getElementById('co-notes').value.trim();
+
+      if (!customerName) { showToast(state.lang === 'tr' ? 'Ad Soyad gerekli' : 'Full Name required', '!'); return; }
+      if (state.orderMode === 'delivery' && !address) { showToast(state.lang === 'tr' ? 'Adres gerekli' : 'Address required', '!'); return; }
+      if (state.orderMode === 'dine_in' && !tableNum) { showToast(state.lang === 'tr' ? 'Masa no gerekli' : 'Table number required', '!'); return; }
+
+      const { subtotal, delivery, total } = getCartTotals();
+      const orderCode = generateOrderCode();
+      const btn = document.getElementById('co-submit-btn');
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+
+      const payload = {
+        order_code: orderCode,
+        shop_id: shop.id,
+        order_type: state.orderMode,
+        table_number: state.orderMode === 'dine_in' ? tableNum : '',
+        customer_name: customerName,
+        customer_phone: customerPhone,
+        region: state.orderMode === 'delivery' ? region : '',
+        address: state.orderMode === 'delivery' ? address : '',
+        gps_link: state.orderMode === 'delivery' ? state.gpsLink : '',
+        payment_method: state.paymentMethod,
+        items: state.cart,
+        subtotal,
+        delivery_fee: delivery,
+        total,
+        notes,
+        status: 'new',
+      };
+
+      // RLS-safe insert: do NOT chain .select() for anonymous customers
+      const { error } = await sb.from('orders').insert([payload]);
+
+      btn.disabled = false;
+      btn.classList.remove('opacity-70');
+
+      if (error) {
+        console.error('Order insert error:', error);
+        showToast(t('genericError'), '!');
+        return;
+      }
+
+      const modeMap = { delivery: t('modeDelivery'), pickup: t('modePickup'), dine_in: `${t('modeDineIn')} #${tableNum}` };
+      const payMap = { cash: t('payCash'), pos: t('payPos'), iban: t('payIban') };
+      const lines = state.cart.map(c => {
+        const nm = state.lang === 'tr' ? c.name_tr : c.name_en;
+        const opt = c.options.length ? ` (${c.options.map(o => state.lang === 'tr' ? o.name_tr : o.name_en).join(', ')})` : '';
+        return `• ${c.qty}x ${nm}${opt} — ${fmtPrice(c.unitPrice * c.qty)}`;
+      }).join('\n');
+
+      const msg = [
+        `*${shop.name}*`,
+        `🧾 #${orderCode} • ${modeMap[state.orderMode]}`,
+        `────────────────`,
+        lines,
+        `────────────────`,
+        `${t('subtotalLabel')}: ${fmtPrice(subtotal)}`,
+        state.orderMode === 'delivery' ? `${t('deliveryFeeLabel')}: ${fmtPrice(delivery)}` : null,
+        `*${t('totalLabel')}: ${fmtPrice(total)}*`,
+        `💳 ${payMap[state.paymentMethod]}`,
+        `👤 ${customerName}${customerPhone ? ' (' + customerPhone + ')' : ''}`,
+        state.orderMode === 'delivery' ? `📍 ${region} — ${address}` : null,
+        (state.orderMode === 'delivery' && state.gpsLink) ? `🗺️ ${state.gpsLink}` : null,
+        notes ? `📝 ${notes}` : null,
+      ].filter(Boolean).join('\n');
+
+      state.lastOrderText = msg;
+      const cleanWa = String(shop.whatsapp_phone || '').replace(/\D/g, '');
+      const waUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(msg)}`;
+
+      document.getElementById('conf-code').textContent = `#${orderCode}`;
+      document.getElementById('conf-preview').textContent = msg;
+      document.getElementById('conf-wa-link').href = waUrl;
+
+      state.cart = [];
+      renderCartBar();
+      closeCheckoutSheet();
+      document.getElementById('sheet-confirmed').classList.remove('hidden');
+    }
+
+    function closeConfirmedSheet() { document.getElementById('sheet-confirmed').classList.add('hidden'); }
+    function copyLastOrderText() { copyText(state.lastOrderText); }
+
+    // =========================================================================
+    // 10. VIEW 3: CAFE OWNER PANEL (AUTH + CRUD + REALTIME)
+    // =========================================================================
+    async function openAdminView() {
+      if (state.activeView !== 'admin') state.previousView = state.activeView;
+      switchView('admin');
+      await renderAdminView();
+    }
+
+    async function exitAdminView() {
+      if (state.previousView === 'storefront' && state.activeShopSlug) {
+        await openStorefrontBySlug(state.activeShopSlug);
+      } else {
+        await goToDirectory();
+      }
+    }
+
+    async function renderAdminView() {
+      const sections = ['admin-auth-section', 'admin-onboarding-section', 'admin-dashboard-section'];
+      sections.forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById('admin-signout-btn').classList.add('hidden');
+
+      if (!state.user) {
+        document.getElementById('admin-auth-section').classList.remove('hidden');
+        setAuthMode(state.authMode);
+        return;
+      }
+
+      document.getElementById('admin-signout-btn').classList.remove('hidden');
+
+      const { data: shop, error } = await sb.from('shops').select('*').eq('owner_id', state.user.id).maybeSingle();
+      if (error) console.error('Owner shop fetch error:', error);
+      state.myShop = shop || null;
+
+      if (!state.myShop) {
+        document.getElementById('admin-onboarding-section').classList.remove('hidden');
+        return;
+      }
+
+      document.getElementById('admin-dashboard-section').classList.remove('hidden');
+      document.getElementById('dash-shop-name').textContent = state.myShop.name;
+      document.getElementById('dash-shop-slug').textContent = `?shop=${state.myShop.slug}`;
+
+      await loadAdminData();
+      subscribeRealtimeOrders();
+      setAdminTab(state.adminTab);
+    }
+
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      document.getElementById('auth-tab-signin').className = mode === 'signin'
+        ? 'py-2.5 rounded-xl text-[12px] font-semibold bg-surface text-ink shadow-sm cursor-pointer'
+        : 'py-2.5 rounded-xl text-[12px] font-medium text-muted cursor-pointer';
+      document.getElementById('auth-tab-signup').className = mode === 'signup'
+        ? 'py-2.5 rounded-xl text-[12px] font-semibold bg-surface text-ink shadow-sm cursor-pointer'
+        : 'py-2.5 rounded-xl text-[12px] font-medium text-muted cursor-pointer';
+      document.getElementById('auth-submit-btn').textContent = mode === 'signin' ? t('signIn') : t('signUp');
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const fb = document.getElementById('auth-feedback');
+      const btn = document.getElementById('auth-submit-btn');
+      fb.classList.add('hidden');
+      btn.disabled = true;
+
+      const res = state.authMode === 'signin'
+        ? await sb.auth.signInWithPassword({ email, password })
+        : await sb.auth.signUp({ email, password });
+
+      btn.disabled = false;
+
+      if (res.error) {
+        console.error('Auth error:', res.error);
+        fb.textContent = state.lang === 'tr'
+          ? 'Giriş yapılamadı. E-posta ve şifrenizi kontrol edin.'
+          : 'Authentication failed. Please check your email and password.';
+        fb.className = 'text-[12px] rounded-xl p-3 bg-red-50 text-red-700';
+        return;
+      }
+      if (state.authMode === 'signup' && !res.data.session) {
+        fb.textContent = state.lang === 'tr'
+          ? 'Kayıt başarılı! Lütfen e-posta gelen kutunuzdaki onay bağlantısına tıklayın.'
+          : 'Sign up successful! Please confirm your email via the link sent to your inbox.';
+        fb.className = 'text-[12px] rounded-xl p-3 bg-sage text-cypress';
+        return;
+      }
+
+      state.user = res.data.user;
+      updateHeaderAuthIndicator();
+      await renderAdminView();
+    }
+
+    async function handleSignOut() {
+      if (state.realtimeChannel) {
+        try { sb.removeChannel(state.realtimeChannel); } catch (e) {}
+        state.realtimeChannel = null;
+      }
+      await sb.auth.signOut();
+      state.user = null;
+      state.myShop = null;
+      updateHeaderAuthIndicator();
+      await renderAdminView();
+    }
+
+    function autoSlugify(val) {
+      const slug = val.toLowerCase()
+        .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      document.getElementById('ob-slug').value = slug;
+    }
+
+    async function handleCreateShop(e) {
+      e.preventDefault();
+      const btn = document.getElementById('ob-submit-btn');
+      btn.disabled = true;
+      const payload = {
+        owner_id: state.user.id,
+        name: document.getElementById('ob-name').value.trim(),
+        slug: document.getElementById('ob-slug').value.trim().toLowerCase(),
+        whatsapp_phone: document.getElementById('ob-wa').value.trim(),
+        delivery_fee: Number(document.getElementById('ob-fee').value) || 0,
+        tagline_tr: document.getElementById('ob-tag-tr').value.trim(),
+        tagline_en: document.getElementById('ob-tag-en').value.trim(),
+        iban: document.getElementById('ob-iban').value.trim(),
+        iban_name: document.getElementById('ob-iban-name').value.trim(),
+        currency: 'TL',
+        is_open: true,
+      };
+      const { data, error } = await sb.from('shops').insert(payload).select().single();
+      btn.disabled = false;
+      if (error) {
+        console.error('Shop create error:', error);
+        showToast(t('genericError'), '!');
+        return;
+      }
+      state.myShop = data;
+      showToast(state.lang === 'tr' ? 'Kafeniz oluşturuldu!' : 'Cafe created!');
+      await renderAdminView();
+    }
+
+    async function loadAdminData() {
+      if (!state.myShop) return;
+      const [ordRes, prodRes] = await Promise.all([
+        sb.from('orders').select('*').eq('shop_id', state.myShop.id).order('created_at', { ascending: false }).limit(60),
+        sb.from('products').select('*').eq('shop_id', state.myShop.id).order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
+      ]);
+      if (ordRes.error) console.error('Admin orders error:', ordRes.error);
+      if (prodRes.error) console.error('Admin products error:', prodRes.error);
+      state.myOrders = ordRes.data || [];
+      state.myProducts = prodRes.data || [];
+    }
+
+    function subscribeRealtimeOrders() {
+      if (!state.myShop || state.realtimeChannel) return;
+      state.realtimeChannel = sb.channel('mino-orders-' + state.myShop.id)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders', filter: `shop_id=eq.${state.myShop.id}` }, payload => {
+          state.myOrders.unshift(payload.new);
+          showToast(`#${payload.new.order_code}`, '🔔');
+          if (state.adminTab === 'orders') renderAdminOrders();
+        })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `shop_id=eq.${state.myShop.id}` }, payload => {
+          const i = state.myOrders.findIndex(o => o.id === payload.new.id);
+          if (i > -1) state.myOrders[i] = payload.new;
+          if (state.adminTab === 'orders') renderAdminOrders();
+        })
+        .subscribe();
+    }
+
+    function setAdminTab(tab) {
+      state.adminTab = tab;
+      ['orders', 'menu', 'settings'].forEach(k => {
+        document.getElementById(`dash-tab-${k}`).className = tab === k
+          ? 'py-2.5 rounded-xl text-[12px] font-semibold bg-surface text-ink shadow-sm cursor-pointer'
+          : 'py-2.5 rounded-xl text-[12px] font-medium text-muted cursor-pointer';
+        document.getElementById(`dash-panel-${k}`).classList.toggle('hidden', tab !== k);
+      });
+      if (tab === 'orders') renderAdminOrders();
+      if (tab === 'menu') renderAdminMenu();
+      if (tab === 'settings') renderAdminSettings();
+    }
+
+    function openMyLiveStorefront() {
+      if (!state.myShop) return;
+      openStorefrontBySlug(state.myShop.slug);
+    }
+
+    // --- ADMIN ORDERS ---
+    function setOrderStatusFilter(status) {
+      state.orderStatusFilter = status;
+      renderAdminOrders();
+    }
+
+    function renderAdminOrders() {
+      const todayStr = new Date().toDateString();
+      const todayOrders = state.myOrders.filter(o => new Date(o.created_at).toDateString() === todayStr && o.status !== 'cancelled');
+      document.getElementById('kpi-orders').textContent = todayOrders.length;
+      document.getElementById('kpi-revenue').textContent = fmtPrice(todayOrders.reduce((a, b) => a + Number(b.total || 0), 0));
+
+      const filters = ['all', 'new', 'preparing', 'ready', 'completed'];
+      document.getElementById('order-status-filters').innerHTML = filters.map(f => `
+        <button type="button" onclick="setOrderStatusFilter('${f}')" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold uppercase cursor-pointer ${
+          state.orderStatusFilter === f ? 'bg-cypress text-white' : 'bg-surface border border-hairline text-muted'
+        }">${f === 'all' ? t('all') : f}</button>
+      `).join('');
+
+      const list = state.orderStatusFilter === 'all'
+        ? state.myOrders
+        : state.myOrders.filter(o => o.status === state.orderStatusFilter);
+
+      const el = document.getElementById('dash-orders-list');
+      if (list.length === 0) {
+        el.innerHTML = `<div class="bg-surface border border-hairline rounded-2xl p-6 text-center text-[13px] text-muted">${state.lang === 'tr' ? 'Henüz sipariş yok. Canlı siparişler burada otomatik görünür.' : 'No orders yet. Live orders appear here automatically.'}</div>`;
+        return;
+      }
+
+      el.innerHTML = list.map(o => {
+        const time = new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const itemsHtml = (Array.isArray(o.items) ? o.items : []).map(it => `<div>• ${it.qty}x ${esc(it.name_tr || it.name_en)}</div>`).join('');
+        const nextStatus = { new: 'preparing', preparing: 'ready', ready: 'completed' }[o.status];
+        const statusCls = o.status === 'new' ? 'bg-amber-100 text-amber-800' : o.status === 'cancelled' ? 'bg-red-50 text-red-700' : 'bg-sage text-cypress';
+        return `
+          <div class="bg-surface border border-hairline rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-[12px] font-bold text-ink">#${esc(o.order_code)}</span>
+                <span class="text-[11px] text-muted">${time} • ${esc(o.order_type)}${o.table_number ? ' #' + esc(o.table_number) : ''}</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${statusCls}">${esc(o.status)}</span>
+            </div>
+            <div class="flex items-center justify-between text-[13px]">
+              <span class="font-semibold text-ink">${esc(o.customer_name)}</span>
+              <span class="font-bold text-cypress">${fmtPrice(o.total)} (${esc(o.payment_method)})</span>
+            </div>
+            <div class="text-[12px] text-muted space-y-0.5 bg-alabaster rounded-xl p-2.5">${itemsHtml}</div>
+            ${o.address ? `<p class="text-[11px] text-ink">📍 ${esc(o.region)} — ${esc(o.address)}</p>` : ''}
+            ${o.notes ? `<p class="text-[11px] text-terracotta">📝 ${esc(o.notes)}</p>` : ''}
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${nextStatus ? `<button type="button" onclick="updateOrderStatus('${esc(o.id)}', '${nextStatus}')" class="px-3 py-1.5 rounded-xl bg-cypress text-white text-[11px] font-semibold cursor-pointer">→ ${nextStatus}</button>` : ''}
+              ${o.status !== 'cancelled' && o.status !== 'completed' ? `<button type="button" onclick="updateOrderStatus('${esc(o.id)}', 'cancelled')" class="px-2.5 py-1.5 rounded-xl bg-red-50 text-red-700 text-[11px] font-semibold cursor-pointer">İptal</button>` : ''}
+              ${o.customer_phone ? `<a href="tel:${esc(o.customer_phone)}" class="px-2.5 py-1.5 rounded-xl bg-alabaster border border-hairline text-ink text-[11px] font-semibold">📞 ${esc(o.customer_phone)}</a>` : ''}
+              ${o.gps_link ? `<a href="${esc(o.gps_link)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-sage text-cypress text-[11px] font-semibold">🗺️ Harita</a>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function updateOrderStatus(orderId, status) {
+      const { error } = await sb.from('orders').update({ status }).eq('id', orderId);
+      if (error) { console.error('Status update error:', error); showToast(t('genericError'), '!'); return; }
+      const o = state.myOrders.find(x => x.id === orderId);
+      if (o) o.status = status;
+      renderAdminOrders();
+      showToast(state.lang === 'tr' ? 'Durum güncellendi' : 'Status updated');
+    }
+
+    // --- ADMIN MENU + SAMPLE LOADER + BULK PRICE + PHOTO UPLOAD ---
+    function renderAdminMenu() {
+      const el = document.getElementById('dash-menu-list');
+      if (state.myProducts.length === 0) {
+        el.innerHTML = `<div class="bg-surface border border-hairline rounded-2xl p-6 text-center text-[13px] text-muted">${state.lang === 'tr' ? 'Henüz ürün yok. Yukarıdan yeni ürün ekleyin veya 5 örnek ürünü yükleyin.' : 'No items yet. Add a product above or load 5 sample items.'}</div>`;
+        return;
+      }
+      el.innerHTML = state.myProducts.map(p => `
+        <div class="bg-surface border border-hairline rounded-2xl p-3 flex items-center gap-2.5">
+          <img src="${esc(p.image_url || FALLBACK_IMG)}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';" alt="${esc(p.name_tr)}" class="w-12 h-12 rounded-xl object-cover bg-sage shrink-0" />
+          <div class="min-w-0 flex-1">
+            <p class="text-[13px] font-semibold text-ink truncate">${esc(p.name_tr)}</p>
+            <p class="text-[11px] text-muted truncate">${esc(p.category_tr)}</p>
+          </div>
+          <input type="number" value="${p.price}" onchange="quickUpdatePrice('${esc(p.id)}', this.value)" class="w-16 bg-alabaster border border-hairline rounded-lg px-2 py-1 text-[12px] font-bold text-right" />
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" ${p.in_stock ? 'checked' : ''} onchange="quickToggleStock('${esc(p.id)}', this.checked)" class="sr-only peer" />
+            <div class="w-9 h-5 bg-hairline rounded-full peer peer-checked:after:translate-x-4 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cypress"></div>
+          </label>
+          <button type="button" onclick="openProductFormModal('${esc(p.id)}')" class="w-8 h-8 rounded-lg bg-alabaster border border-hairline text-[12px] cursor-pointer">✎</button>
+          <button type="button" onclick="confirmDeleteProduct('${esc(p.id)}')" class="w-8 h-8 rounded-lg text-terracotta hover:bg-red-50 text-[12px] cursor-pointer">✕</button>
+        </div>
+      `).join('');
+    }
+
+    async function loadSampleCafeMenu() {
+      if (!state.myShop) return;
+      const samples = [
+        { shop_id: state.myShop.id, category_tr: 'Kahve', category_en: 'Coffee', name_tr: 'Flat White', name_en: 'Flat White', description_tr: 'Çift shot espresso ve ipeksi mikro köpük.', description_en: 'Double shot espresso with velvety micro-foam.', price: 155, in_stock: true, sort_order: 1, options: [{ name_tr: 'Yulaf Sütü', name_en: 'Oat Milk', price_delta: 45 }] },
+        { shop_id: state.myShop.id, category_tr: 'Soğuk Bar', category_en: 'Cold Bar', name_tr: 'Iced Spanish Latte', name_en: 'Iced Spanish Latte', description_tr: 'Soğuk süt, yoğunlaştırılmış süt ve çift shot espresso.', description_en: 'Chilled milk, sweet condensed milk, and double espresso.', price: 175, in_stock: true, sort_order: 2, options: [{ name_tr: 'Büyük Boy', name_en: 'Large', price_delta: 35 }] },
+        { shop_id: state.myShop.id, category_tr: 'Soğuk Bar', category_en: 'Cold Bar', name_tr: 'Iced Matcha Latte', name_en: 'Iced Matcha Latte', description_tr: 'Japon seremoni matchası ve soğuk süt.', description_en: 'Ceremonial grade Japanese matcha over iced milk.', price: 185, in_stock: true, sort_order: 3, options: [] },
+        { shop_id: state.myShop.id, category_tr: 'Fırın', category_en: 'Bakery', name_tr: 'Hellimli Ekşi Maya Tost', name_en: 'Cyprus Halloumi Sourdough', description_tr: 'Izgara Kıbrıs hellimi, domates reçeli ve taze kekik.', description_en: 'Grilled local halloumi, tomato jam & fresh thyme.', price: 275, in_stock: true, sort_order: 4, options: [{ name_tr: 'Avokado', name_en: 'Add Avocado', price_delta: 65 }] },
+        { shop_id: state.myShop.id, category_tr: 'Fırın', category_en: 'Bakery', name_tr: 'Tereyağlı Kruvasan', name_en: 'Butter Croissant', description_tr: 'Her sabah fırından taze çıkan tereyağlı katmanlar.', description_en: 'Flaky butter pastry baked fresh every morning.', price: 140, in_stock: true, sort_order: 5, options: [] },
+      ];
+      const { data, error } = await sb.from('products').insert(samples).select();
+      if (error) { console.error('Sample menu error:', error); showToast(t('genericError'), '!'); return; }
+      state.myProducts = [...(data || []), ...state.myProducts];
+      renderAdminMenu();
+      showToast(state.lang === 'tr' ? '5 örnek ürün eklendi' : '5 sample items added');
+    }
+
+    async function quickUpdatePrice(id, val) {
+      const price = Math.max(0, Math.round(Number(val) || 0));
+      const { error } = await sb.from('products').update({ price }).eq('id', id);
+      if (error) { console.error('Price update error:', error); showToast(t('genericError'), '!'); return; }
+      const p = state.myProducts.find(x => x.id === id);
+      if (p) p.price = price;
+      showToast(state.lang === 'tr' ? 'Fiyat güncellendi' : 'Price updated');
+    }
+
+    async function quickToggleStock(id, inStock) {
+      const { error } = await sb.from('products').update({ in_stock: inStock }).eq('id', id);
+      if (error) { console.error('Stock toggle error:', error); showToast(t('genericError'), '!'); return; }
+      const p = state.myProducts.find(x => x.id === id);
+      if (p) p.in_stock = inStock;
+      showToast(inStock ? t('open') : t('soldOut'));
+    }
+
+    function confirmBulkPrice(pct) {
+      const label = pct > 0 ? `+${pct * 100}%` : `${pct * 100}%`;
+      openConfirmModal(
+        t('bulkPriceTitle'),
+        state.lang === 'tr' ? `Tüm ürün fiyatları ${label} oranında güncellenip 5 TL'ye yuvarlansın mı?` : `Adjust all prices by ${label} (rounded to nearest 5 TL)?`,
+        async () => {
+          for (const p of state.myProducts) {
+            const nextPrice = Math.max(5, Math.round((Number(p.price) * (1 + pct)) / 5) * 5);
+            await sb.from('products').update({ price: nextPrice }).eq('id', p.id);
+            p.price = nextPrice;
+          }
+          renderAdminMenu();
+          showToast(state.lang === 'tr' ? 'Tüm fiyatlar güncellendi' : 'All prices updated');
+        }
+      );
+    }
+
+    function confirmDeleteProduct(id) {
+      openConfirmModal(
+        state.lang === 'tr' ? 'Ürünü Sil' : 'Delete Item',
+        state.lang === 'tr' ? 'Bu ürün menüden kalıcı olarak silinecek.' : 'This item will be permanently deleted.',
+        async () => {
+          const { error } = await sb.from('products').delete().eq('id', id);
+          if (error) { console.error('Delete product error:', error); showToast(t('genericError'), '!'); return; }
+          state.myProducts = state.myProducts.filter(x => x.id !== id);
+          renderAdminMenu();
+          showToast(state.lang === 'tr' ? 'Silindi' : 'Deleted');
+        }
+      );
+    }
+
+    function openProductFormModal(editId = '') {
+      const p = editId ? state.myProducts.find(x => x.id === editId) : null;
+      document.getElementById('pf-title').textContent = p ? (state.lang === 'tr' ? 'Ürünü Düzenle' : 'Edit Item') : (state.lang === 'tr' ? 'Yeni Ürün' : 'New Item');
+      document.getElementById('pf-id').value = p ? p.id : '';
+      document.getElementById('pf-cat-tr').value = p ? p.category_tr : '';
+      document.getElementById('pf-cat-en').value = p ? p.category_en : '';
+      document.getElementById('pf-name-tr').value = p ? p.name_tr : '';
+      document.getElementById('pf-name-en').value = p ? p.name_en : '';
+      document.getElementById('pf-desc-tr').value = p ? (p.description_tr || '') : '';
+      document.getElementById('pf-desc-en').value = p ? (p.description_en || '') : '';
+      document.getElementById('pf-price').value = p ? p.price : '';
+      document.getElementById('pf-instock').checked = p ? p.in_stock : true;
+      document.getElementById('pf-image-url').value = p ? (p.image_url || '') : '';
+      document.getElementById('pf-img-preview').src = (p && p.image_url) ? p.image_url : FALLBACK_IMG;
+      document.getElementById('pf-upload-status').textContent = 'Otomatik sıkıştırılır (800px)';
+      document.getElementById('pf-options-container').innerHTML = '';
+      (p && Array.isArray(p.options) ? p.options : []).map(normalizeOption).forEach(o => addOptionRow(o));
+      document.getElementById('modal-product-form').classList.remove('hidden');
+    }
+    function closeProductFormModal() { document.getElementById('modal-product-form').classList.add('hidden'); }
+
+    function addOptionRow(opt = { name_tr: '', name_en: '', price_delta: 0 }) {
+      const row = document.createElement('div');
+      row.className = 'opt-row grid grid-cols-12 gap-1.5 items-center';
+      row.innerHTML = `
+        <input type="text" placeholder="TR" value="${esc(opt.name_tr)}" class="opt-tr col-span-4 bg-alabaster border border-hairline rounded-lg px-2 py-1.5 text-[12px]" />
+        <input type="text" placeholder="EN" value="${esc(opt.name_en)}" class="opt-en col-span-4 bg-alabaster border border-hairline rounded-lg px-2 py-1.5 text-[12px]" />
+        <input type="number" placeholder="TL" value="${Number(opt.price_delta) || 0}" class="opt-price col-span-3 bg-alabaster border border-hairline rounded-lg px-2 py-1.5 text-[12px]" />
+        <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-terracotta font-bold cursor-pointer">✕</button>
+      `;
+      document.getElementById('pf-options-container').appendChild(row);
+    }
+
+    // Client-side Canvas Compression (max 800px, JPEG 0.78) + Supabase Storage Upload
+    async function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file || !state.user) return;
+      const statusEl = document.getElementById('pf-upload-status');
+      statusEl.textContent = state.lang === 'tr' ? 'Yükleniyor...' : 'Uploading...';
+      try {
+        const blob = await compressImage(file, 800, 0.78);
+        const path = `${state.user.id}/${Date.now()}.jpg`;
+        const { error } = await sb.storage.from('menu-images').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+        if (error) throw error;
+        const { data } = sb.storage.from('menu-images').getPublicUrl(path);
+        document.getElementById('pf-image-url').value = data.publicUrl;
+        document.getElementById('pf-img-preview').src = data.publicUrl;
+        statusEl.textContent = `✓ (${Math.round(blob.size / 1024)} KB)`;
+      } catch (err) {
+        console.error('Photo upload error:', err);
+        statusEl.textContent = state.lang === 'tr' ? 'Yükleme başarısız' : 'Upload failed';
+        showToast(t('genericError'), '!');
+      }
+    }
+
+    function compressImage(file, maxWidth, quality) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let w = img.width, h = img.height;
+          if (w > maxWidth) { h = Math.round(h * maxWidth / w); w = maxWidth; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          canvas.toBlob(b => b ? resolve(b) : reject(new Error('Compression failed')), 'image/jpeg', quality);
+        };
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    async function handleSaveProduct(e) {
+      e.preventDefault();
+      const id = document.getElementById('pf-id').value;
+      const options = Array.from(document.querySelectorAll('#pf-options-container .opt-row')).map(r => ({
+        name_tr: r.querySelector('.opt-tr').value.trim(),
+        name_en: r.querySelector('.opt-en').value.trim(),
+        price_delta: Number(r.querySelector('.opt-price').value) || 0,
+      })).filter(o => o.name_tr || o.name_en);
+
+      const payload = {
+        shop_id: state.myShop.id,
+        category_tr: document.getElementById('pf-cat-tr').value.trim(),
+        category_en: document.getElementById('pf-cat-en').value.trim(),
+        name_tr: document.getElementById('pf-name-tr').value.trim(),
+        name_en: document.getElementById('pf-name-en').value.trim(),
+        description_tr: document.getElementById('pf-desc-tr').value.trim(),
+        description_en: document.getElementById('pf-desc-en').value.trim(),
+        price: Number(document.getElementById('pf-price').value) || 0,
+        in_stock: document.getElementById('pf-instock').checked,
+        image_url: document.getElementById('pf-image-url').value.trim(),
+        options,
+      };
+
+      const res = id
+        ? await sb.from('products').update(payload).eq('id', id).select().single()
+        : await sb.from('products').insert(payload).select().single();
+
+      if (res.error) { console.error('Save product error:', res.error); showToast(t('genericError'), '!'); return; }
+      if (id) {
+        const i = state.myProducts.findIndex(x => x.id === id);
+        if (i > -1) state.myProducts[i] = res.data;
+      } else {
+        state.myProducts.unshift(res.data);
+      }
+      closeProductFormModal();
+      renderAdminMenu();
+      showToast(state.lang === 'tr' ? 'Ürün kaydedildi' : 'Item saved');
+    }
+
+    // --- ADMIN SETTINGS & QR GENERATOR (QRCodeJS) ---
+    function renderAdminSettings() {
+      const s = state.myShop;
+      if (!s) return;
+      document.getElementById('set-is-open').checked = !!s.is_open;
+      document.getElementById('set-name').value = s.name || '';
+      document.getElementById('set-tag-tr').value = s.tagline_tr || '';
+      document.getElementById('set-tag-en').value = s.tagline_en || '';
+      document.getElementById('set-wa').value = s.whatsapp_phone || '';
+      document.getElementById('set-fee').value = s.delivery_fee || 0;
+      document.getElementById('set-iban').value = s.iban || '';
+      document.getElementById('set-iban-name').value = s.iban_name || '';
+
+      const baseInput = document.getElementById('qr-base-url');
+      if (!baseInput.value) {
+        const isWeb = window.location && (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+        baseInput.value = isWeb ? (window.location.origin + window.location.pathname) : 'https://mino.pages.dev';
+      }
+      renderAdminQR();
+    }
+
+    async function toggleShopOpen(isOpen) {
+      const { error } = await sb.from('shops').update({ is_open: isOpen }).eq('id', state.myShop.id);
+      if (error) { console.error('Toggle open error:', error); showToast(t('genericError'), '!'); return; }
+      state.myShop.is_open = isOpen;
+      showToast(isOpen ? t('open') : t('closed'));
+    }
+
+    async function handleSaveSettings(e) {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('set-name').value.trim(),
+        tagline_tr: document.getElementById('set-tag-tr').value.trim(),
+        tagline_en: document.getElementById('set-tag-en').value.trim(),
+        whatsapp_phone: document.getElementById('set-wa').value.trim(),
+        delivery_fee: Number(document.getElementById('set-fee').value) || 0,
+        iban: document.getElementById('set-iban').value.trim(),
+        iban_name: document.getElementById('set-iban-name').value.trim(),
+      };
+      const { data, error } = await sb.from('shops').update(payload).eq('id', state.myShop.id).select().single();
+      if (error) { console.error('Save settings error:', error); showToast(t('genericError'), '!'); return; }
+      state.myShop = data;
+      document.getElementById('dash-shop-name').textContent = data.name;
+      showToast(state.lang === 'tr' ? 'Ayarlar kaydedildi' : 'Settings saved');
+    }
+
+    function getQRTargetUrl() {
+      const base = (document.getElementById('qr-base-url').value.trim() || 'https://mino.pages.dev').replace(/\/+$/, '');
+      const table = document.getElementById('qr-table-num').value.trim();
+      const slug = state.myShop ? state.myShop.slug : '';
+      return table ? `${base}/?shop=${encodeURIComponent(slug)}&table=${encodeURIComponent(table)}` : `${base}/?shop=${encodeURIComponent(slug)}`;
+    }
+
+    function renderAdminQR() {
+      if (!state.myShop || typeof window.QRCode !== 'function') return;
+      const targetUrl = getQRTargetUrl();
+      document.getElementById('qr-url-preview').textContent = targetUrl;
+
+      const box = document.getElementById('qr-render-box');
+      box.innerHTML = '';
+      new window.QRCode(box, {
+        text: targetUrl,
+        width: 196,
+        height: 196,
+        colorDark: '#1C3B2E',
+        colorLight: '#FFFFFF',
+        correctLevel: window.QRCode.CorrectLevel.M,
+      });
+    }
+
+    function copyQRMenuLink() { copyText(getQRTargetUrl()); }
+
+    function downloadQRPng() {
+      const box = document.getElementById('qr-render-box');
+      const qrCanvas = box.querySelector('canvas');
+      const qrImg = box.querySelector('img');
+      const srcEl = qrCanvas || qrImg;
+      if (!srcEl || !state.myShop) return;
+
+      const tableVal = document.getElementById('qr-table-num').value.trim();
+      const out = document.createElement('canvas');
+      out.width = 400; out.height = 480;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#FAF8F4';
+      ctx.fillRect(0, 0, 400, 480);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(60, 90, 280, 280);
+      ctx.drawImage(srcEl, 80, 110, 240, 240);
+      ctx.fillStyle = '#1C3B2E';
+      ctx.font = 'bold 26px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.myShop.name, 200, 56);
+      ctx.font = '600 16px sans-serif';
+      ctx.fillText(tableVal ? `MASA / TABLE ${tableVal}` : 'SCAN FOR MENU', 200, 425);
+      const a = document.createElement('a');
+      a.download = `mino-qr-${state.myShop.slug}${tableVal ? '-t' + tableVal : ''}.png`;
+      a.href = out.toDataURL('image/png');
+      a.click();
+    }
+
+    window.addEventListener('DOMContentLoaded', bootApp);
+  </script>
+</body>
+</html>
